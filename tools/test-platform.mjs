@@ -1,20 +1,30 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { JSDOM } from 'jsdom';
+import { JSDOM, VirtualConsole } from 'jsdom';
 
 const html = fs.readFileSync('dist/platform/index.html','utf8');
 const app = fs.readFileSync('dist/platform/app.js','utf8');
 const wait = async (check) => { for (let i=0;i<100;i++) { if(check()) return; await new Promise(r=>setTimeout(r,10)); } throw new Error('timed out'); };
 function setup(config, fetchFn) {
-  const dom = new JSDOM(html,{url:'https://example.invalid/platform/',runScripts:'outside-only'});
+  const virtualConsole=new VirtualConsole(); virtualConsole.on('jsdomError', error => { throw error; });
+  const dom = new JSDOM(html,{url:'https://example.invalid/platform/',runScripts:'outside-only',virtualConsole});
   const w = dom.window;
   w.MISON_CONFIG=config; w.fetch=fetchFn; w.Headers=Headers; w.Request=Request; w.Response=Response; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder;
+  w.HTMLElement.prototype.scrollIntoView=function(){};
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.eval(app); return w;
 }
 let w=setup({},()=>{throw new Error('unexpected request');});
 assert.equal(w.document.querySelector('#connection-notice').hidden,false);
 assert.equal(w.document.querySelector('#signup').disabled,true);
+for (const language of ['ar','fr','en']) {
+  w.document.querySelector('#language').value=language;
+  w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
+  for (const el of w.document.querySelectorAll('[data-t]')) assert.notEqual(el.textContent,el.dataset.t,`missing ${language} translation: ${el.dataset.t}`);
+}
+const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
+assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
+assert.ok(fs.existsSync('dist/platform/assets/djibouti-residence.webp'));
 w.document.querySelector('#language').value='fr'; w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
 assert.equal(w.document.documentElement.dir,'ltr');
 assert.match(w.document.querySelector('#connection-notice').textContent,/base de données/);
@@ -40,8 +50,64 @@ w.document.querySelector('#search-city').value='Djibouti';
 w.document.querySelector('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
 await wait(()=>requests.length>=2);
 assert.match(requests.at(-1),/city=ilike/);
+w.document.querySelector('#sort').value='priceLow'; w.document.querySelector('#sort').dispatchEvent(new w.Event('change'));
+await wait(()=>requests.at(-1).includes('price_djf.asc'));
+w.document.querySelector('[data-category="villa"]').click();
+await wait(()=>requests.at(-1).includes('property_type=eq.villa'));
+assert.equal(w.document.querySelector('#search-city').value,'');
+w.document.querySelector('#reset-search').click(); await wait(()=>!requests.at(-1).includes('property_type=eq.villa'));
 w.document.querySelector('#language').value='en';w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
 assert.equal(w.document.documentElement.dir,'ltr');
 assert.match(w.document.querySelector('#auth-message').textContent,/unavailable/);
+w.close();
+// Exercise authenticated owner actions against a simulated API, including failure-safe deletion.
+const user={id:'3026d4d5-ad98-411e-a144-0c4bd109729f',email:'owner@example.invalid',aud:'authenticated',role:'authenticated'};
+const jwtPart=Buffer.from(JSON.stringify({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
+const sessionResponse={access_token:`eyJhbGciOiJIUzI1NiJ9.${jwtPart}.signature`,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'refresh',user};
+let ownerRecord={...record,title:'My actual listing',status:'pending',owner_id:user.id};
+let failDelete=true; const calls=[];
+w=setup({url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:false},async (input,init={})=>{
+ const url=String(input), method=init.method || 'GET'; calls.push({url,method,body:init.body});
+ let result={}; let status=200;
+ if(url.includes('/auth/v1/token')) result=sessionResponse;
+ else if(url.includes('/auth/v1/user')) result=user;
+ else if(url.includes('/rest/v1/property_favorites')) result=[{property_id:record.id}];
+ else if(url.includes('/rest/v1/properties')) {
+   if(method==='PATCH') {ownerRecord={...ownerRecord,...JSON.parse(init.body)}; result={id:ownerRecord.id};}
+   else if(method==='DELETE') {if(failDelete){status=403;result={message:'denied'};} else {ownerRecord=null; result={id:record.id};}}
+   else if(url.includes('owner_id=')) result=ownerRecord?[ownerRecord]:[];
+   else if(url.includes('id=in.')) result=[record];
+   else result=[];
+ }
+ return new Response(JSON.stringify(result),{status,headers:{'content-type':'application/json'}});
+});
+w.document.querySelector('#account-button').click();
+w.document.querySelector('#auth-form [name=email]').value=user.email;
+w.document.querySelector('#auth-form [name=password]').value='test-password';
+w.document.querySelector('#auth-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+await wait(()=>w.document.querySelector('#account-button').textContent.includes('حسابي'));
+w.document.querySelector('#favorites-button').click();
+await wait(()=>w.document.querySelector('#favorites-button').getAttribute('aria-pressed')==='true');
+await wait(()=>w.document.querySelector('[data-detail]'));
+assert.ok(calls.some(call=>call.url.includes('id=in.')), 'favorites use a database query');
+w.document.querySelector('#account-button').click();
+await wait(()=>w.document.querySelector('[data-edit]'));
+assert.match(w.document.querySelector('#my-listings').textContent,/My actual listing/);
+w.document.querySelector('[data-edit]').click();
+assert.equal(w.document.querySelector('#post-dialog').open,true);
+assert.equal(w.document.querySelector('#post-form [name=title]').value,'My actual listing');
+w.document.querySelector('#post-form [name=title]').value='Updated real title';
+w.document.querySelector('#post-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+await wait(()=>calls.some(call=>call.method==='PATCH'));
+await wait(()=>w.document.querySelector('#post-message').textContent.includes('حفظ'));
+assert.equal(ownerRecord.title,'Updated real title');
+w.document.querySelector('[data-close="post-dialog"]').click();
+w.document.querySelector('#account-button').click(); await wait(()=>w.document.querySelector('[data-delete]'));
+w.confirm=()=>true; w.document.querySelector('[data-delete]').click();
+await wait(()=>w.document.querySelector('#account-message').textContent.includes('تعذر'));
+assert.ok(ownerRecord,'failed delete must not remove listing');
+failDelete=false; w.document.querySelector('[data-delete]').click();
+await wait(()=>w.document.querySelector('#my-listings').textContent.includes('لم ترسل'));
+assert.equal(ownerRecord,null);
 w.close();
 console.log('Platform smoke tests passed (mocked network, not end-to-end).');
