@@ -7,6 +7,8 @@ const STRINGS = {
     skip: 'تجاوز إلى المحتوى',
     close: 'إغلاق',
     language: 'اللغة',
+    chooseLanguage: 'اختر لغتك',
+    languageDescription: 'اختر اللغة التي تفضّل تصفح الموقع بها.',
     navAria: 'التنقل الرئيسي',
     menuAria: 'القائمة',
     openMenu: 'فتح القائمة',
@@ -318,6 +320,8 @@ const STRINGS = {
     skip: 'Aller au contenu',
     close: 'Fermer',
     language: 'Langue',
+    chooseLanguage: 'Choisissez votre langue',
+    languageDescription: 'Choisissez la langue dans laquelle vous souhaitez parcourir le site.',
     navAria: 'Navigation principale',
     menuAria: 'Menu',
     openMenu: 'Ouvrir le menu',
@@ -618,6 +622,8 @@ const STRINGS = {
     skip: 'Skip to content',
     close: 'Close',
     language: 'Language',
+    chooseLanguage: 'Choose your language',
+    languageDescription: 'Choose the language you prefer to browse the site in.',
     navAria: 'Main navigation',
     menuAria: 'Menu',
     openMenu: 'Open menu',
@@ -957,7 +963,7 @@ function applyLang(lang) {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
   });
 
-  document.querySelectorAll('[data-lang]').forEach(b => {
+  document.querySelectorAll('.lang-opt[data-lang]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   });
   const lbl = document.getElementById('lang-label');

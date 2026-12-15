@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'dist');
@@ -52,6 +53,25 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
+
+/* New platform remains separate from the existing homepage until launch review. */
+const platformOut = path.join(OUT, 'platform');
+fs.mkdirSync(platformOut, { recursive: true });
+for (const f of ['index.html', 'style.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
+fs.cpSync(path.join(ROOT, 'platform', 'assets'), path.join(platformOut, 'assets'), { recursive: true });
+await build({ entryPoints: [path.join(ROOT, 'platform', 'main.js')], outfile: path.join(platformOut, 'app.js'), bundle: true, minify: true, platform: 'browser', target: ['es2020'] });
+const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
+const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
+// Only browser-safe keys are permitted: a publishable key or a legacy JWT with role anon.
+let keyIsPublic = supabaseKey.startsWith('sb_publishable_');
+if (supabaseKey.startsWith('eyJ')) {
+  try { keyIsPublic = JSON.parse(Buffer.from(supabaseKey.split('.')[1], 'base64url').toString()).role === 'anon'; } catch { keyIsPublic = false; }
+}
+if ((supabaseUrl || supabaseKey) && (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) || !keyIsPublic)) {
+  throw new Error('Platform requires a valid Supabase URL and an anon or publishable key; never use a secret key.');
+}
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled: env.MISON_ALLOW_SIGNUP === 'true' }).replace(/</g, '\\u003c') + ';\n');
+
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
 const write = (f, s) => fs.writeFileSync(path.join(OUT, f), s);

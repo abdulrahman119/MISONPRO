@@ -707,18 +707,56 @@
     /* language */
     const langBtn = $('#lang-btn');
     const langMenu = $('#lang-menu');
-    const closeLang = () => { langMenu.hidden = true; langBtn.setAttribute('aria-expanded', 'false'); };
-    langBtn.addEventListener('click', e => {
-      e.stopPropagation();
-      const open = langMenu.hidden;
-      langMenu.hidden = !open;
-      langBtn.setAttribute('aria-expanded', String(open));
+    const langBackdrop = $('#lang-backdrop');
+    let overflowBeforeLang = '';
+    let langFallback = false;
+    const finishLangClose = () => {
+      document.body.style.overflow = overflowBeforeLang;
+      langBtn.setAttribute('aria-expanded', 'false');
+      langMenu.classList.remove('is-fallback');
+      langBackdrop.hidden = true;
+      langFallback = false;
+      langBtn.focus();
+    };
+    const closeLang = () => {
+      if (!langMenu.hasAttribute('open')) return;
+      if (langFallback) { langMenu.removeAttribute('open'); finishLangClose(); }
+      else langMenu.close();
+    };
+    langBtn.addEventListener('click', () => {
+      if (langMenu.hasAttribute('open')) return;
+      overflowBeforeLang = document.body.style.overflow;
+      langFallback = typeof langMenu.showModal !== 'function';
+      if (langFallback) {
+        langMenu.classList.add('is-fallback');
+        langBackdrop.hidden = false;
+        langMenu.setAttribute('open', '');
+      } else langMenu.showModal();
+      document.body.style.overflow = 'hidden';
+      langBtn.setAttribute('aria-expanded', 'true');
+      const selected = langMenu.querySelector('.lang-card[aria-pressed="true"]');
+      if (selected) selected.focus();
     });
-    document.addEventListener('click', e => { if (!e.target.closest('#lang-btn, #lang-menu')) closeLang(); });
+    $('#lang-close').addEventListener('click', closeLang);
+    langBackdrop.addEventListener('click', closeLang);
+    langMenu.addEventListener('click', e => { if (e.target === langMenu) closeLang(); });
+    langMenu.addEventListener('close', finishLangClose);
+    langMenu.addEventListener('keydown', e => {
+      if (!langFallback || e.key !== 'Tab') return;
+      const controls = [$('#lang-close'), ...$$('.lang-card', langMenu)];
+      const current = controls.indexOf(document.activeElement);
+      if ((e.shiftKey && current <= 0) || (!e.shiftKey && current === controls.length - 1)) {
+        e.preventDefault(); controls[e.shiftKey ? controls.length - 1 : 0].focus();
+      }
+    });
 
     $$('[data-lang]').forEach(b => b.addEventListener('click', () => {
       if (!b.classList.contains('lang-opt')) return;   /* ignore body[data-lang] inheritance */
       applyLang(b.dataset.lang);
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has('lang')) { url.searchParams.set('lang', b.dataset.lang); history.replaceState(history.state, '', url); }
+      } catch (e) { /* language still persists in localStorage */ }
       closeLang();
       closeDrawer();
     }));
