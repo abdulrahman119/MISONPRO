@@ -11,23 +11,42 @@ function setup(config, fetchFn) {
   const w = dom.window;
   w.MISON_CONFIG=config; w.fetch=fetchFn; w.Headers=Headers; w.Request=Request; w.Response=Response; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder;
   w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
   w.eval(app); return w;
+}
+function chooseLanguage(w, code) {
+  const button=w.document.querySelector('#language-button'), dialog=w.document.querySelector('#language-dialog');
+  button.click();
+  assert.equal(dialog.hasAttribute('open'),true);
+  assert.equal(button.getAttribute('aria-expanded'),'true');
+  w.document.querySelector(`.language-option[data-language="${code}"]`).click();
+  assert.equal(dialog.hasAttribute('open'),false);
+  assert.equal(button.getAttribute('aria-expanded'),'false');
+  assert.equal(w.document.activeElement,button);
 }
 let w=setup({},()=>{throw new Error('unexpected request');});
 assert.equal(w.document.querySelector('#connection-notice').hidden,false);
 assert.equal(w.document.querySelector('#signup').disabled,true);
 for (const language of ['ar','fr','en']) {
-  w.document.querySelector('#language').value=language;
-  w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
+  chooseLanguage(w,language);
   for (const el of w.document.querySelectorAll('[data-t]')) assert.notEqual(el.textContent,el.dataset.t,`missing ${language} translation: ${el.dataset.t}`);
 }
 const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
 assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
 assert.ok(fs.existsSync('dist/platform/assets/djibouti-residence.webp'));
-w.document.querySelector('#language').value='fr'; w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
+chooseLanguage(w,'fr');
 assert.equal(w.document.documentElement.dir,'ltr');
 assert.match(w.document.querySelector('#connection-notice').textContent,/base de données/);
+w.close();
+// Browsers without showModal use an accessible fallback sheet.
+w=setup({},()=>{throw new Error('unexpected request');});
+w.HTMLDialogElement.prototype.showModal=undefined;
+w.document.querySelector('#language-button').click();
+assert.equal(w.document.querySelector('#language-backdrop').hidden,false);
+assert.equal(w.document.body.style.overflow,'hidden');
+w.document.querySelector('.language-option[aria-pressed="true"]').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+assert.equal(w.document.querySelector('#language-dialog').hasAttribute('open'),false);
+assert.equal(w.document.body.style.overflow,'');
 w.close();
 const requests=[];
 const record={id:'5df2dff2-73c3-474e-b0cb-5ffb1533a22e',title:'<img src=x onerror=alert(1)>',description:'Detailed property description',property_type:'apartment',transaction_type:'rent',price_djf:100000,city:'Djibouti',district:'Héron',neighbourhood:null,area_sqm:80,bedrooms:2,bathrooms:1,contact_phone:'+25377123456'};
@@ -56,7 +75,7 @@ w.document.querySelector('[data-category="villa"]').click();
 await wait(()=>requests.at(-1).includes('property_type=eq.villa'));
 assert.equal(w.document.querySelector('#search-city').value,'');
 w.document.querySelector('#reset-search').click(); await wait(()=>!requests.at(-1).includes('property_type=eq.villa'));
-w.document.querySelector('#language').value='en';w.document.querySelector('#language').dispatchEvent(new w.Event('change'));
+chooseLanguage(w,'en');
 assert.equal(w.document.documentElement.dir,'ltr');
 assert.match(w.document.querySelector('#auth-message').textContent,/unavailable/);
 w.close();

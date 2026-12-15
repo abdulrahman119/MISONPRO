@@ -11,6 +11,11 @@ const translations = {
 Object.assign(translations, {
   topline:['مساحات أجمل لحياة أفضل','De plus beaux espaces pour mieux vivre','Better spaces for better living'],navDiscover:['اكتشف','Découvrir','Discover'],howLink:['تعرّف علينا','En savoir plus','Get to know us'],illustrative:['صورة تصورية مولّدة بالذكاء الاصطناعي','Image conceptuelle générée par IA','AI-generated conceptual image'],searchTitle:['لنجد المكان المناسب لك','Trouvons le lieu qui vous ressemble','Let’s find your place'],searchSub:['ابحث حسب ما يهمك','Cherchez selon vos critères','Search by what matters to you'],promiseOne:['عقارات لمختلف احتياجاتك','Des biens pour vos besoins','Properties for your needs'],promiseTwo:['تواصل مباشر','Contact direct','Direct contact'],promiseThree:['مصممة لجيبوتي','Pensé pour Djibouti','Made for Djibouti'],reset:['مسح الفلاتر','Effacer les filtres','Clear filters'],sortLabel:['ترتيب النتائج','Trier les résultats','Sort results'],newest:['الأحدث أولاً','Plus récents','Newest first'],priceLow:['السعر: الأقل أولاً','Prix croissant','Price: low to high'],priceHigh:['السعر: الأعلى أولاً','Prix décroissant','Price: high to low'],emptyTitle:['المكان المناسب في انتظارك','Votre lieu vous attend','Your place is waiting'],loading:['جارٍ تحميل العقارات…','Chargement des annonces…','Loading properties…'],results:['إعلان معروض (بحد أقصى 100)','annonces affichées (100 maximum)','listings shown (100 maximum)'],categoriesKicker:['ابدأ من هنا','Commencez ici','Start here'],categoriesTitle:['مساحة لكل طموح.','Un espace pour chaque ambition.','A space for every ambition.'],categoriesCopy:['أيّاً كان ما تبحث عنه، اجعل رحلتك تبدأ بالاختيار المناسب.','Quel que soit votre projet, commencez par le bon choix.','Whatever you are looking for, begin with the right choice.'],viewAll:['عرض كل العقارات ↗','Voir tous les biens ↗','View all properties ↗'],categoryNote:['الصور للتوضيح وليست إعلانات عقارية.','Images illustratives, pas des annonces.','Illustrative images, not property listings.'],plumbing:['السباكة','Plomberie','Plumbing'],electricity:['الكهرباء','Électricité','Electrical'],interiors:['التصميم الداخلي','Décoration intérieure','Interior design'],cleaning:['التنظيف','Nettoyage','Cleaning'],ownerKicker:['لديك عقار؟','Vous avez un bien ?','Have a property?'],ownerTitle:['المكان المناسب لشخص آخر، يبدأ بك.','Le bon endroit pour quelqu’un commence avec vous.','Someone’s right place starts with you.'],ownerCopy:['أرسل تفاصيل عقارك للمراجعة، واتخذ خطوتك الأولى معنا.','Envoyez votre annonce pour vérification et commencez avec nous.','Submit your property for review and take the first step with us.'],footerCopy:['وجهتك للبحث عن مكان يستحق أن تسميه منزلاً.','Votre destination pour trouver un lieu où vous sentir chez vous.','Your destination for finding a place to call home.'],footerExplore:['استكشف','Explorer','Explore'],backTop:['العودة للأعلى ↑','Retour en haut ↑','Back to top ↑'],accountKicker:['مساحتك الخاصة','Votre espace','Your space'],myListings:['إعلاناتي','Mes annonces','My listings'],myAccount:['حسابي','Mon compte','My account'],myEmpty:['لم ترسل أي إعلانات بعد.','Vous n’avez pas encore envoyé d’annonce.','You haven’t submitted any listings yet.'],myError:['تعذر تحميل إعلاناتك. حاول مجدداً.','Impossible de charger vos annonces. Réessayez.','Could not load your listings. Please try again.'],pending:['بانتظار المراجعة','En attente de vérification','Pending review'],published:['منشور','Publié','Published'],rejected:['مرفوض','Refusé','Rejected'],edit:['تعديل','Modifier','Edit'],delete:['حذف','Supprimer','Delete'],deleteConfirm:['هل تريد حذف هذا الإعلان نهائياً؟','Supprimer définitivement cette annonce ?','Permanently delete this listing?'],deleteError:['تعذر حذف الإعلان. حاول مجدداً.','Impossible de supprimer l’annonce. Réessayez.','Could not delete the listing. Please try again.'],editTitle:['تعديل الإعلان','Modifier l’annonce','Edit listing'],saveChanges:['حفظ التعديلات ↗','Enregistrer ↗','Save changes ↗'],saved:['تم حفظ التعديلات. الإعلان ما زال بانتظار المراجعة.','Modifications enregistrées. L’annonce reste en attente.','Changes saved. The listing remains pending review.'],editOnlyPending:['يمكن تعديل الإعلانات التي تنتظر المراجعة فقط.','Seules les annonces en attente peuvent être modifiées.','Only pending listings can be edited.']
 });
+Object.assign(translations, {
+  languageTitle:['اللغة','Langue','Language'], chooseLanguage:['اختر لغتك','Choisissez votre langue','Choose your language'],
+  languageDescription:['اختر اللغة التي تفضّل تصفح الموقع بها.','Choisissez la langue dans laquelle vous souhaitez parcourir le site.','Choose the language you prefer to browse the site in.'],
+  closeLanguage:['إغلاق','Fermer','Close']
+});
 let lang = localStorage.getItem('mison:language') || 'ar';
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
 const t = key => translations[key]?.[['ar','fr','en'].indexOf(lang)] || key;
@@ -24,7 +29,11 @@ function options(select, includeAll) {
 }
 function translate() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  $('#language').value = lang; localStorage.setItem('mison:language',lang);
+  $('#language-label').textContent = { ar:'العربية', fr:'Français', en:'English' }[lang];
+  $('#language-button').setAttribute('aria-label', t('languageTitle'));
+  $('#language-close').setAttribute('aria-label', t('closeLanguage'));
+  document.querySelectorAll('.language-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.language === lang)));
+  localStorage.setItem('mison:language',lang);
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-placeholder]').forEach(el => { el.placeholder = t(el.dataset.placeholder); });
   options($('#search-type'), true); options($('#post-type'), false);
@@ -92,7 +101,40 @@ function detail(id, property) {
   $('#detail-content').innerHTML = `<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${validPhone ? `<a class="button button-dark" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a></div>`;
   show('#detail-dialog');
 }
-$('#language').addEventListener('change',e=>{lang=e.target.value; translate();});
+const languageButton = $('#language-button'), languageDialog = $('#language-dialog'), languageBackdrop = $('#language-backdrop');
+let languageFallback = false, overflowBeforeLanguage = '';
+function finishLanguageClose() {
+  document.body.style.overflow = overflowBeforeLanguage;
+  languageButton.setAttribute('aria-expanded','false');
+  languageDialog.classList.remove('is-fallback'); languageBackdrop.hidden=true;
+  languageFallback=false; languageButton.focus();
+}
+function closeLanguage() {
+  if (!languageDialog.hasAttribute('open')) return;
+  if (languageFallback) { languageDialog.removeAttribute('open'); finishLanguageClose(); }
+  else languageDialog.close();
+}
+languageButton.addEventListener('click',()=>{
+  if (languageDialog.hasAttribute('open')) return;
+  overflowBeforeLanguage=document.body.style.overflow;
+  languageFallback=typeof languageDialog.showModal !== 'function';
+  if (languageFallback) { languageDialog.classList.add('is-fallback'); languageBackdrop.hidden=false; languageDialog.setAttribute('open',''); }
+  else languageDialog.showModal();
+  document.body.style.overflow='hidden'; languageButton.setAttribute('aria-expanded','true');
+  languageDialog.querySelector('.language-option[aria-pressed="true"]').focus();
+});
+$('#language-close').addEventListener('click',closeLanguage);
+languageBackdrop.addEventListener('click',closeLanguage);
+languageDialog.addEventListener('click',e=>{if(e.target===languageDialog) closeLanguage();});
+languageDialog.addEventListener('close',finishLanguageClose);
+languageDialog.addEventListener('keydown',e=>{
+  if (e.key==='Escape' && languageFallback) {e.preventDefault();closeLanguage();return;}
+  if (e.key!=='Tab' || !languageFallback) return;
+  const controls=[$('#language-close'),...languageDialog.querySelectorAll('.language-option')];
+  const current=controls.indexOf(document.activeElement);
+  if ((e.shiftKey && current<=0) || (!e.shiftKey && current===controls.length-1)) {e.preventDefault();controls[e.shiftKey ? controls.length-1 : 0].focus();}
+});
+document.querySelectorAll('.language-option').forEach(option=>option.addEventListener('click',()=>{lang=option.dataset.language;translate();closeLanguage();}));
 $('#search-form').addEventListener('submit', e=>{ e.preventDefault(); load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); });
 $('#sort').addEventListener('change',load);
 function resetSearch() { $('#search-form').reset(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); load(); }
