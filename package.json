@@ -7,7 +7,7 @@
     "build": "node tools/build.mjs",
     "serve": "python3 -m http.server 8080 --bind 0.0.0.0",
     "check": "node tools/check.mjs",
-    "test": "npm run build && node tools/test-language.mjs && node tools/test-platform.mjs && node tools/test-auth.mjs && node tools/test-admin.mjs && node tools/test-photos.mjs"
+    "test": "npm run build && node tools/test-language.mjs && node tools/test-platform.mjs && node tools/test-auth.mjs && node tools/test-admin-legacy.mjs && node tools/test-admin.mjs && node tools/test-photos.mjs"
   },
   "engines": {
     "node": ">=20"

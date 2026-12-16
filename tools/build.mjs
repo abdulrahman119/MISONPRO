@@ -66,6 +66,10 @@ const adminOut=path.join(platformOut,'admin');
 fs.mkdirSync(adminOut,{recursive:true});
 for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin',file),path.join(adminOut,file));
 await build({entryPoints:[path.join(ROOT,'platform','admin','main.js')],outfile:path.join(adminOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
+const dashboardOut=path.join(adminOut,'dashboard');
+fs.mkdirSync(dashboardOut,{recursive:true});
+for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin','dashboard',file),path.join(dashboardOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','admin','dashboard','main.js')],outfile:path.join(dashboardOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
 // Only browser-safe keys are permitted: a publishable key or a legacy JWT with role anon.

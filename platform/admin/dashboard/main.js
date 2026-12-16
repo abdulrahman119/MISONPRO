@@ -1,0 +1,76 @@
+import {createClient} from '@supabase/supabase-js';
+const config=window.MISON_CONFIG||{};
+const client=config.url&&config.key?createClient(config.url,config.key):null;
+const $=s=>document.querySelector(s);
+const guard=$('#guard'), dashboard=$('#dashboard'), message=$('#message');
+const labels={pending:'قيد المراجعة',published:'منشور',rejected:'مرفوض',hidden:'مخفي',blocked:'محظور'};
+let authorized=false,busy=false,listingOffset=0,userOffset=0,listings=[],users=[],listingVersion=0,userVersion=0;
+function node(tag,value,className){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;if(className)el.className=className;return el;}
+function button(label,className,action,disabled=false){const el=node('button',label,className);el.type='button';el.disabled=disabled||busy;el.addEventListener('click',action);return el;}
+function status(text){message.textContent=text||'';}
+function debounce(fn,delay=300){let timer;return()=>{clearTimeout(timer);timer=setTimeout(fn,delay);};}
+function setPager(kind,offset,count,limit){$(`#${kind}-prev`).disabled=offset===0||busy;$(`#${kind}-next`).disabled=count<limit||busy;$(`#${kind}-page`).textContent=`${Math.floor(offset/limit)+1}`;}
+function safeSignedUrl(value){try{return new URL(value).origin===new URL(config.url).origin;}catch{return false;}}
+async function checkAccess(){
+ if(!client){guard.textContent='الاتصال غير مهيأ في هذه النسخة. لا يمكن فتح لوحة الإدارة.';return;}
+ try{
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!data.session){location.replace('../../');return;}
+  // No administrative data is requested or displayed before this server-side check.
+  const access=await client.rpc('admin_access');
+  if(access.error)throw access.error;
+  if(access.data!==true){location.replace('../../');return;}
+  authorized=true;guard.hidden=true;dashboard.hidden=false;
+  await Promise.all([loadOverview(),loadListings()]);
+ }catch{authorized=false;dashboard.hidden=true;guard.hidden=false;guard.textContent='تعذر التحقق من الصلاحية. لم تُعرض أي بيانات. تأكد من إعداد قاعدة البيانات وحاول لاحقاً.';}
+}
+async function loadOverview(){if(!authorized)return;const {data,error}=await client.rpc('admin_overview');if(error||!data){status('تعذر تحميل الإحصاءات.');return;}for(const k of ['users','active','pending','suspended'])$(`#stat-${k}`).textContent=new Intl.NumberFormat('ar').format(data[k]??0);}
+async function loadListings(){
+ if(!authorized)return;const version=++listingVersion;$('#listing-message').textContent='جارٍ تحميل الإعلانات…';$('#list').replaceChildren();
+ const filter=$('#listing-status').value,search=$('#listing-search').value.trim();
+ let query=client.from('properties').select('id,owner_id,title,description,city,district,neighbourhood,contact_phone,price_djf,status,moderation_reason,photo_uploading,created_at').order('created_at',{ascending:false}).range(listingOffset,listingOffset+19);
+ if(filter)query=query.eq('status',filter);
+ // PostgREST filter syntax must not be constructed from untrusted punctuation.
+ if(search){const term=search.replace(/[%_\\,().]/g,' ').trim();if(term)query=query.ilike('title',`%${term}%`);}
+ const {data,error}=await query;if(version!==listingVersion||!authorized)return;
+ if(error){$('#listing-message').textContent='تعذر تحميل الإعلانات. تحقق من صلاحيات الإدارة وتحديث قاعدة البيانات.';return;}
+ listings=data||[];$('#listing-message').textContent='';$('#listing-count').textContent=`${listings.length} في هذه الصفحة`;setPager('listing',listingOffset,listings.length,20);
+ if(!listings.length){$('#list').append(node('p','لا توجد إعلانات مطابقة حالياً.','empty'));return;}
+ renderListings();
+ try{
+  const paths=await client.rpc('property_photo_paths',{property_ids:listings.map(p=>p.id)});if(paths.error||!Array.isArray(paths.data))throw new Error('paths');
+  if(paths.data.length){const signed=await client.storage.from('property-photos').createSignedUrls(paths.data.map(p=>p.path),300);if(signed.error||!Array.isArray(signed.data)||signed.data.length!==paths.data.length)throw new Error('sign');
+   const byPath=new Map(paths.data.map(p=>[p.path,p.property_id])),seen=new Set();
+   for(const entry of signed.data){const property=listings.find(p=>p.id===byPath.get(entry.path));if(!property||seen.has(entry.path))throw new Error('path');seen.add(entry.path);if(entry.error||!entry.signedUrl||!safeSignedUrl(entry.signedUrl)){property.photosError=true;continue;}(property.photos||=[]).push(entry.signedUrl);}
+  }
+  if(version!==listingVersion||!authorized)return;listings.forEach(p=>p.photosLoaded=true);
+ }catch{if(version!==listingVersion||!authorized)return;listings.forEach(p=>{p.photosLoaded=true;p.photosError=true;});}
+ renderListings();
+}
+function renderListings(){
+ const list=$('#list');list.replaceChildren();
+ for(const p of listings){const el=node('article',undefined,'entry'),top=node('div',undefined,'entry-top'),info=node('div');info.append(node('h3',p.title),node('p',`${p.city} / ${p.district}${p.neighbourhood?' / '+p.neighbourhood:''}`));top.append(info,node('span',labels[p.status]||p.status,`tag ${p.status}`));el.append(top);
+  const details=node('div',undefined,'details');details.append(node('span',`${new Intl.NumberFormat('ar').format(p.price_djf)} DJF`),node('span',p.contact_phone),node('span',new Date(p.created_at).toLocaleDateString('ar')));el.append(details,node('p',p.description));if(p.moderation_reason)el.append(node('p',`سبب القرار: ${p.moderation_reason}`));
+  if(p.photo_uploading)el.append(node('p','رفع الصور غير مكتمل؛ لا يمكن نشر الإعلان.','warning'));
+  if(p.photosError)el.append(node('p','تعذر تحميل صور الإعلان؛ حدّث الصفحة قبل الموافقة.','warning'));
+  let loaded=0;const gallery=node('div',undefined,'gallery');
+  for(const url of p.photos||[]){const img=document.createElement('img');img.alt='صورة العقار';img.addEventListener('load',()=>{loaded++;const approve=el.querySelector('.approve');if(approve&&loaded===(p.photos||[]).length&&!p.photosError&&!p.photo_uploading&&!busy)approve.disabled=false;});img.addEventListener('error',()=>{p.photosError=true;const approve=el.querySelector('.approve');if(approve)approve.disabled=true;});img.src=url;gallery.append(img);}if(p.photos?.length)el.append(gallery);
+  const actions=node('div',undefined,'entry-actions');
+  actions.append(button('قبول ونشر','approve',()=>changeStatus(p,'published'),p.status==='published'||p.photo_uploading||!p.photosLoaded||p.photosError||Boolean(p.photos?.length)),button('رفض','',()=>changeStatus(p,'rejected')),button('تعديل','',()=>editProperty(p)),button('تعديل الصور (غير متاح)','',()=>{},true),button('إخفاء مؤقت','',()=>changeStatus(p,'hidden')),button('حظر الإعلان','',()=>changeStatus(p,'blocked')),button('حذف نهائي','danger',()=>deleteProperty(p)));el.append(actions);list.append(el);
+ }
+}
+async function changeStatus(p,decision){if(busy||!authorized)return;let reason=null;if(decision==='rejected'||decision==='blocked'){reason=prompt('سبب القرار (اختياري):','');if(reason===null)return;if(reason.length>1000){status('السبب طويل جداً.');return;}}if(!confirm(`تأكيد تغيير حالة الإعلان «${p.title}»؟`))return;busy=true;renderListings();try{const {error}=await client.rpc('admin_set_property_status',{property_id:p.id,decision,reason});if(error)throw error;status('تم تحديث حالة الإعلان.');}catch{status('تعذر تغيير الحالة. تحقق من الصلاحيات وحالة رفع الصور.');}finally{busy=false;await Promise.all([loadOverview(),loadListings()]);}}
+function editProperty(p){if(busy||!authorized)return;const form=$('#edit-form');for(const key of ['id','title','description','price_djf','city','district','neighbourhood','contact_phone'])form.elements[key].value=p[key]??'';$('#edit-message').textContent='';$('#edit-dialog').showModal();}
+$('#edit-close').addEventListener('click',()=>$('#edit-dialog').close());$('#edit-cancel').addEventListener('click',()=>$('#edit-dialog').close());
+$('#edit-form').addEventListener('submit',async e=>{e.preventDefault();if(!authorized||busy||!e.currentTarget.reportValidity())return;const f=e.currentTarget,changes={};for(const name of ['title','description','price_djf','city','district','neighbourhood','contact_phone'])changes[name]=f.elements[name].value.trim();busy=true;f.querySelector('[type=submit]').disabled=true;let saved=false;try{const {error}=await client.rpc('admin_update_property',{property_id:f.elements.id.value,changes});if(error)throw error;$('#edit-dialog').close();status('تم تعديل الإعلان.');saved=true;}catch{$('#edit-message').textContent='تعذر حفظ التعديلات. تحقق من البيانات والصلاحيات.';}finally{busy=false;f.querySelector('[type=submit]').disabled=false;}if(saved)await loadListings();});
+async function deleteProperty(p){if(!authorized||busy||!confirm(`سيُحذف الإعلان «${p.title}» وصوره نهائياً. هل أنت متأكد؟`))return;busy=true;renderListings();try{const paths=Array.from({length:8},(_,i)=>`${p.id}/${i+1}`);const removed=await client.storage.from('property-photos').remove(paths);if(removed.error)throw removed.error;const {error}=await client.rpc('admin_delete_property',{property_id:p.id});if(error)throw error;status('تم حذف الإعلان.');}catch{status('تعذر الحذف. قد تكون بعض الصور حُذفت بالفعل؛ تحقق من الإعلان قبل إعادة المحاولة.');}finally{busy=false;await Promise.all([loadOverview(),loadListings()]);}}
+async function loadUsers(){if(!authorized)return;const version=++userVersion;$('#user-message').textContent='جارٍ تحميل المستخدمين…';$('#users-list').replaceChildren();const {data,error}=await client.rpc('admin_users',{search_text:$('#user-search').value.trim(),page_offset:userOffset});if(version!==userVersion||!authorized)return;if(error){$('#user-message').textContent='تعذر تحميل المستخدمين أو التحقق من الصلاحيات.';return;}users=data||[];$('#user-message').textContent='';setPager('users',userOffset,users.length,50);renderUsers();}
+function renderUsers(){const list=$('#users-list');list.replaceChildren();if(!users.length){list.append(node('p','لا توجد حسابات مطابقة.','empty'));return;}for(const u of users){const card=node('article',undefined,'user-card'),info=node('div',undefined,'user-info');info.append(node('h3',u.display_name||'مستخدم'),node('p',u.email||'بدون بريد إلكتروني','user-email'));const meta=node('div',undefined,'user-meta');meta.append(node('span',`${u.listings} إعلان`,'tag'),node('span',u.is_admin?'مشرف':u.suspended?'معلّق':'نشط',`tag ${u.suspended?'blocked':''}`),node('span',new Date(u.joined_at).toLocaleDateString('ar'),'tag'));info.append(meta);const actions=node('div',undefined,'entry-actions');actions.append(button(u.suspended?'إلغاء التعليق':'تعليق الوصول',u.suspended?'user-action':'user-action danger',()=>suspendUser(u),u.is_admin));const unavailable=button('حذف الحساب (غير متاح)','user-action',()=>{},true);unavailable.title='حذف الحساب يتطلب مساراً خادمياً آمناً لم يُفعّل بعد';actions.append(unavailable);card.append(info,actions);list.append(card);}}
+async function suspendUser(u){if(busy||!authorized||u.is_admin)return;let reason=null;if(!u.suspended){reason=prompt('سبب تعليق الوصول (اختياري):','');if(reason===null)return;if(reason.length>1000){status('السبب طويل جداً.');return;}}if(!confirm(u.suspended?'إلغاء تعليق هذا المستخدم؟':'تعليق وصول هذا المستخدم إلى بيانات المنصة؟'))return;busy=true;renderUsers();try{const {error}=await client.rpc('admin_set_suspension',{target_user:u.id,suspend:!u.suspended,reason});if(error)throw error;status('تم تحديث حالة الوصول للمنصة.');}catch{status('تعذر تحديث حالة المستخدم.');}finally{busy=false;await Promise.all([loadOverview(),loadUsers()]);}}
+for(const tab of document.querySelectorAll('[data-view]'))tab.addEventListener('click',()=>{const view=tab.dataset.view;document.querySelectorAll('[data-view]').forEach(el=>{const active=el===tab;el.classList.toggle('active',active);el.setAttribute('aria-selected',String(active));});$('#listings-view').hidden=view!=='listings';$('#users-view').hidden=view!=='users';status('');if(view==='users')loadUsers();});
+$('#listing-search').addEventListener('input',debounce(()=>{listingOffset=0;loadListings();}));$('#listing-status').addEventListener('change',()=>{listingOffset=0;loadListings();});$('#user-search').addEventListener('input',debounce(()=>{userOffset=0;loadUsers();}));
+$('#listing-prev').addEventListener('click',()=>{listingOffset=Math.max(0,listingOffset-20);loadListings();});$('#listing-next').addEventListener('click',()=>{listingOffset+=20;loadListings();});$('#users-prev').addEventListener('click',()=>{userOffset=Math.max(0,userOffset-50);loadUsers();});$('#users-next').addEventListener('click',()=>{userOffset+=50;loadUsers();});
+$('#refresh').addEventListener('click',()=>{if(!authorized)return;loadOverview();if($('#users-view').hidden)loadListings();else loadUsers();});
+if(client)client.auth.onAuthStateChange((_event,session)=>{if(!session){authorized=false;dashboard.hidden=true;listings=[];users=[];$('#list').replaceChildren();$('#users-list').replaceChildren();location.replace('../../');}});
+checkAccess();

@@ -54,6 +54,7 @@ Object.assign(translations, {
   passwordSaved:['تم تغيير كلمة المرور.','Mot de passe modifié.','Password changed.'], recoveryTitle:['اختر كلمة مرور جديدة','Choisissez un nouveau mot de passe','Choose a new password'],
   linkError:['الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.','Ce lien est invalide ou expiré. Demandez-en un nouveau.','This link is invalid or expired. Request a new one.'],
   signOutOthers:['الخروج من الأجهزة الأخرى','Déconnecter les autres appareils','Sign out other devices'], othersDone:['تم تسجيل الخروج من الأجهزة الأخرى.','Les autres appareils ont été déconnectés.','Other devices have been signed out.'],
+  hidden:['مخفي مؤقتاً','Masqué temporairement','Temporarily hidden'], blocked:['محظور','Bloqué','Blocked'],
   postHeroCopy:['خطوات بسيطة لتصل إلى الباحثين عن مكانهم القادم في جيبوتي.','Quelques étapes pour rencontrer ceux qui cherchent leur futur lieu à Djibouti.','A few simple steps to reach people looking for their next place in Djibouti.'],
   postCompletion:['اكتمال البيانات المطلوبة','Champs obligatoires remplis','Required fields completed'],
   postIntro:['كل عقار له حكاية. لنبدأ بالتفاصيل.','Chaque bien a une histoire. Commençons.','Every property has a story. Let’s start.'],
