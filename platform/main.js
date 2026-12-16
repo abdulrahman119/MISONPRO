@@ -14,10 +14,18 @@ Object.assign(translations, {
   topline:['مساحات أجمل لحياة أفضل','De plus beaux espaces pour mieux vivre','Better spaces for better living'],navDiscover:['اكتشف','Découvrir','Discover'],howLink:['تعرّف علينا','En savoir plus','Get to know us'],illustrative:['صورة تصورية مولّدة بالذكاء الاصطناعي','Image conceptuelle générée par IA','AI-generated conceptual image'],searchTitle:['لنجد المكان المناسب لك','Trouvons le lieu qui vous ressemble','Let’s find your place'],searchSub:['ابحث حسب ما يهمك','Cherchez selon vos critères','Search by what matters to you'],promiseOne:['عقارات لمختلف احتياجاتك','Des biens pour vos besoins','Properties for your needs'],promiseTwo:['تواصل مباشر','Contact direct','Direct contact'],promiseThree:['مصممة لجيبوتي','Pensé pour Djibouti','Made for Djibouti'],reset:['مسح الفلاتر','Effacer les filtres','Clear filters'],sortLabel:['ترتيب النتائج','Trier les résultats','Sort results'],newest:['الأحدث أولاً','Plus récents','Newest first'],priceLow:['السعر: الأقل أولاً','Prix croissant','Price: low to high'],priceHigh:['السعر: الأعلى أولاً','Prix décroissant','Price: high to low'],emptyTitle:['المكان المناسب في انتظارك','Votre lieu vous attend','Your place is waiting'],loading:['جارٍ تحميل العقارات…','Chargement des annonces…','Loading properties…'],results:['إعلان معروض (بحد أقصى 100)','annonces affichées (100 maximum)','listings shown (100 maximum)'],categoriesKicker:['ابدأ من هنا','Commencez ici','Start here'],categoriesTitle:['مساحة لكل طموح.','Un espace pour chaque ambition.','A space for every ambition.'],categoriesCopy:['أيّاً كان ما تبحث عنه، اجعل رحلتك تبدأ بالاختيار المناسب.','Quel que soit votre projet, commencez par le bon choix.','Whatever you are looking for, begin with the right choice.'],viewAll:['عرض كل العقارات ↗','Voir tous les biens ↗','View all properties ↗'],categoryNote:['الصور للتوضيح وليست إعلانات عقارية.','Images illustratives, pas des annonces.','Illustrative images, not property listings.'],plumbing:['السباكة','Plomberie','Plumbing'],electricity:['الكهرباء','Électricité','Electrical'],interiors:['التصميم الداخلي','Décoration intérieure','Interior design'],cleaning:['التنظيف','Nettoyage','Cleaning'],ownerKicker:['لديك عقار؟','Vous avez un bien ?','Have a property?'],ownerTitle:['المكان المناسب لشخص آخر، يبدأ بك.','Le bon endroit pour quelqu’un commence avec vous.','Someone’s right place starts with you.'],ownerCopy:['أرسل تفاصيل عقارك للمراجعة، واتخذ خطوتك الأولى معنا.','Envoyez votre annonce pour vérification et commencez avec nous.','Submit your property for review and take the first step with us.'],footerCopy:['وجهتك للبحث عن مكان يستحق أن تسميه منزلاً.','Votre destination pour trouver un lieu où vous sentir chez vous.','Your destination for finding a place to call home.'],footerExplore:['استكشف','Explorer','Explore'],backTop:['العودة للأعلى ↑','Retour en haut ↑','Back to top ↑'],accountKicker:['مساحتك الخاصة','Votre espace','Your space'],myListings:['إعلاناتي','Mes annonces','My listings'],myAccount:['حسابي','Mon compte','My account'],myEmpty:['لم ترسل أي إعلانات بعد.','Vous n’avez pas encore envoyé d’annonce.','You haven’t submitted any listings yet.'],myError:['تعذر تحميل إعلاناتك. حاول مجدداً.','Impossible de charger vos annonces. Réessayez.','Could not load your listings. Please try again.'],pending:['بانتظار المراجعة','En attente de vérification','Pending review'],published:['منشور','Publié','Published'],rejected:['مرفوض','Refusé','Rejected'],edit:['تعديل','Modifier','Edit'],delete:['حذف','Supprimer','Delete'],deleteConfirm:['هل تريد حذف هذا الإعلان نهائياً؟','Supprimer définitivement cette annonce ?','Permanently delete this listing?'],deleteError:['تعذر حذف الإعلان. حاول مجدداً.','Impossible de supprimer l’annonce. Réessayez.','Could not delete the listing. Please try again.'],editTitle:['تعديل الإعلان','Modifier l’annonce','Edit listing'],saveChanges:['حفظ التعديلات ↗','Enregistrer ↗','Save changes ↗'],saved:['تم حفظ التعديلات. الإعلان ما زال بانتظار المراجعة.','Modifications enregistrées. L’annonce reste en attente.','Changes saved. The listing remains pending review.'],editOnlyPending:['يمكن تعديل الإعلانات التي تنتظر المراجعة فقط.','Seules les annonces en attente peuvent être modifiées.','Only pending listings can be edited.']
 });
 Object.assign(translations, {
-  mapTitle:['الموقع على الخريطة (اختياري)','Emplacement sur la carte (facultatif)','Location on map (optional)'],
-  mapPrivacy:['الموقع الدقيق سيظهر للجميع بعد نشر الإعلان. عند فتح الخريطة يُحمّل المحتوى من OpenStreetMap.','La position exacte sera publique après publication. La carte charge des données depuis OpenStreetMap.','The exact location will be public once published. Opening the map loads content from OpenStreetMap.'],
+  mapTitle:['حدد الموقع (اختياري)','Emplacement sur la carte (facultatif)','Location on map (optional)'],
+  mapPrivacy:['عند فتح الخريطة يوضع دبوس مبدئي؛ حرّكه لموقع العقار. سيظهر الموقع الدقيق للجميع بعد النشر. الخرائط من OpenStreetMap.','Un repère initial est placé à l’ouverture ; déplacez-le vers le bien. La position exacte sera publique après publication. Carte OpenStreetMap.','Opening the map places an initial pin; move it to the property. The exact location will be public after publication. Map by OpenStreetMap.'],
   openMap:['اختيار الموقع على الخريطة','Choisir sur la carte','Choose on map'],
-  mapHint:['انقر على الخريطة لإضافة الدبوس أو أدخل الإحداثيات يدوياً.','Cliquez sur la carte ou saisissez les coordonnées.','Click the map to place a pin or enter coordinates manually.'],
+  mapHint:['اسحب الدبوس إلى موقع العقار أو اضغط على الخريطة.','Déplacez le repère ou touchez la carte.','Drag the pin to the property or tap the map.'],
+  postBasics:['تفاصيل العقار','Détails du bien','Property details'], postBasicsHint:['أخبرنا عن المكان الذي تريد عرضه','Parlez-nous de votre bien','Tell us about your property'],
+  useLocation:['◎ استخدام موقعي الحالي','◎ Utiliser ma position actuelle','◎ Use my current location'],
+  locating:['جارٍ تحديد موقعك…','Localisation en cours…','Finding your location…'],
+  locationFound:['تم تحديد موقعك. يمكنك تحريك الدبوس لتعديله.','Position trouvée. Déplacez le repère si nécessaire.','Location found. Drag the pin to adjust it.'],
+  locationDenied:['لم نتمكن من الوصول إلى موقعك. تحقق من إذن الموقع أو اختر الموقع على الخريطة.','Position inaccessible. Vérifiez les autorisations ou choisissez sur la carte.','Location unavailable. Check location permission or choose on the map.'],
+  locationUnsupported:['الموقع الحالي غير متاح في هذا المتصفح. اختر الموقع على الخريطة.','Géolocalisation indisponible. Choisissez sur la carte.','Location is unavailable in this browser. Choose on the map.'],
+  manualCoordinates:['إدخال الإحداثيات يدوياً','Saisir les coordonnées manuellement','Enter coordinates manually'],
+
   latitude:['خط العرض','Latitude','Latitude'], longitude:['خط الطول','Longitude','Longitude'], clearLocation:['إزالة الموقع','Retirer la position','Remove location'],
   locationPair:['أدخل خط العرض وخط الطول معاً أو اتركهما فارغين.','Saisissez les deux coordonnées ou laissez-les vides.','Enter both coordinates or leave both blank.'],
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
@@ -279,27 +287,49 @@ $('#sign-out-others').addEventListener('click',async e=>{
   catch {$('#account-security-message').textContent=t('authError');} finally {button.disabled=false;}
 });
 
-let propertyMap=null, propertyMarker=null;
-function syncMapMarker() {
+let propertyMap=null, propertyMarker=null, locationRequest=0;
+function setLocation(lat,lng,center=true) {
+  const f=$('#post-form'); f.elements.latitude.value=Number(lat).toFixed(6); f.elements.longitude.value=Number(lng).toFixed(6);
+  syncMapMarker(center);
+}
+function syncMapMarker(center=true) {
   if (!propertyMap) return;
   const f=$('#post-form'), a=f.elements.latitude.value, b=f.elements.longitude.value;
-  if (propertyMarker) { propertyMap.removeLayer(propertyMarker); propertyMarker=null; }
-  if (a !== '' && b !== '' && f.elements.latitude.validity.valid && f.elements.longitude.validity.valid) {
-    const position=[Number(a),Number(b)]; propertyMarker=L.marker(position).addTo(propertyMap); propertyMap.setView(position,15);
+  if (a === '' || b === '' || !f.elements.latitude.validity.valid || !f.elements.longitude.validity.valid) {
+    if(propertyMarker){propertyMap.removeLayer(propertyMarker);propertyMarker=null;} return;
   }
+  const position=[Number(a),Number(b)];
+  if(!propertyMarker){
+    propertyMarker=L.marker(position,{draggable:true,autoPan:true,keyboard:true}).addTo(propertyMap);
+    propertyMarker.on('dragend',()=>{const point=propertyMarker.getLatLng();setLocation(point.lat,point.lng,false);});
+  } else propertyMarker.setLatLng(position);
+  if(center) propertyMap.setView(position,15);
 }
-$('#open-map').addEventListener('click',()=>{
+function openPropertyMap() {
   const el=$('#property-map'); el.hidden=false;
   if (!propertyMap) {
     propertyMap=L.map(el).setView([11.5721,43.1456],11);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(propertyMap);
-    propertyMap.on('click',event=>{const f=$('#post-form'); f.elements.latitude.value=event.latlng.lat.toFixed(6); f.elements.longitude.value=event.latlng.lng.toFixed(6); syncMapMarker();});
+    propertyMap.on('click',event=>setLocation(event.latlng.lat,event.latlng.lng,false));
   }
   propertyMap.invalidateSize(); syncMapMarker();
+}
+$('#open-map').addEventListener('click',()=>{
+  openPropertyMap();
+  const f=$('#post-form'); if(f.elements.latitude.value==='' && f.elements.longitude.value==='') { const point=propertyMap.getCenter(); setLocation(point.lat,point.lng); }
 });
-for (const name of ['latitude','longitude']) $('#post-form').elements[name].addEventListener('change',syncMapMarker);
-$('#clear-location').addEventListener('click',()=>{ const f=$('#post-form'); f.elements.latitude.value=''; f.elements.longitude.value=''; syncMapMarker(); });
-$('#post-dialog').addEventListener('close',()=>{ if(propertyMap){propertyMap.remove(); propertyMap=null; propertyMarker=null;} $('#property-map').hidden=true; });
+$('#use-location').addEventListener('click',()=>{
+  const msg=$('#map-message'), button=$('#use-location');
+  if (!navigator.geolocation) {msg.textContent=t('locationUnsupported');return;}
+  const request=++locationRequest; button.disabled=true; msg.textContent=t('locating');
+  navigator.geolocation.getCurrentPosition(position=>{
+    if(request!==locationRequest || !$('#post-dialog').open) return;
+    button.disabled=false; openPropertyMap(); setLocation(position.coords.latitude,position.coords.longitude); msg.textContent=t('locationFound');
+  },()=>{if(request!==locationRequest || !$('#post-dialog').open)return;button.disabled=false;msg.textContent=t('locationDenied');}, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
+for (const name of ['latitude','longitude']) $('#post-form').elements[name].addEventListener('change',()=>syncMapMarker());
+$('#clear-location').addEventListener('click',()=>{ locationRequest++; $('#use-location').disabled=false; $('#map-message').textContent=''; const f=$('#post-form'); f.elements.latitude.value=''; f.elements.longitude.value=''; syncMapMarker(); });
+$('#post-dialog').addEventListener('close',()=>{ locationRequest++; $('#use-location').disabled=false; $('#map-message').textContent=''; if(propertyMap){propertyMap.remove(); propertyMap=null; propertyMarker=null;} $('#property-map').hidden=true; });
 
 $('#post-form').addEventListener('submit',async e=>{
   e.preventDefault(); if(!client || !session) return;
