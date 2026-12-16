@@ -25,7 +25,12 @@ w.eval(app);await wait(()=>w.document.querySelector('#account-button').textConte
 function begin(){w.document.querySelector('#owner-post').click();const form=w.document.querySelector('#post-form');for(const [k,v] of Object.entries({title:'A beautiful property',description:'A property with enough description for testing.',price_djf:'10000',city:'Djibouti',district:'Centre',contact_phone:'+25377123456'}))form.elements[k].value=v;return form;}
 const select=(files)=>{Object.defineProperty(w.document.querySelector('#photo-input'),'files',{value:files,configurable:true});w.document.querySelector('#photo-input').dispatchEvent(new w.Event('change'));};
 let form=begin();select(Array.from({length:9},()=>new w.File(['x'],'a.jpg',{type:'image/jpeg'})));form.dispatchEvent(new w.Event('submit',{cancelable:true}));assert.match(w.document.querySelector('#post-message').textContent,/8/);assert.equal(calls.some(c=>c.method==='POST'&&c.url.includes('/rest/v1/properties')),false);
-select([new w.File(['abc'],'one.png',{type:'image/png'}),new w.File(['def'],'two.webp',{type:'image/webp'})]);form.dispatchEvent(new w.Event('submit',{cancelable:true}));
+select([new w.File(['abc'],'one.png',{type:'image/png'}),new w.File(['def'],'two.webp',{type:'image/webp'})]);
+assert.equal(w.document.querySelectorAll('.photo-item').length,2);assert.match(w.document.querySelector('#photo-count').textContent,/2 \/ 8/);
+select([new w.File(['ghi'],'three.jpg',{type:'image/jpeg'})]);assert.equal(w.document.querySelectorAll('.photo-item').length,3,'additional selections are accumulated');
+w.document.querySelectorAll('.photo-remove')[1].click();assert.equal(w.document.querySelectorAll('.photo-item').length,2,'individual photos can be removed');assert.ok(w.document.querySelector('.photo-item:first-child .photo-order'),'first photo is the cover');
+form.elements.description.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(w.document.querySelector('#description-count').textContent,/10000/);assert.notEqual(w.document.querySelector('#post-progress-bar').style.width,'0%');
+form.dispatchEvent(new w.Event('submit',{cancelable:true}));
 await wait(()=>w.document.querySelector('#post-message').textContent.includes('بنجاح'));
 const inserted=calls.find(c=>c.url.includes('/rest/v1/properties')&&c.method==='POST');assert.equal(JSON.parse(inserted.body).photo_uploading,true);assert.equal('photos' in JSON.parse(inserted.body),false);
 assert.equal(calls.filter(c=>c.url.includes('/storage/v1/object/property-photos/')&&c.method==='POST').length,2);

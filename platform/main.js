@@ -54,6 +54,18 @@ Object.assign(translations, {
   passwordSaved:['تم تغيير كلمة المرور.','Mot de passe modifié.','Password changed.'], recoveryTitle:['اختر كلمة مرور جديدة','Choisissez un nouveau mot de passe','Choose a new password'],
   linkError:['الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.','Ce lien est invalide ou expiré. Demandez-en un nouveau.','This link is invalid or expired. Request a new one.'],
   signOutOthers:['الخروج من الأجهزة الأخرى','Déconnecter les autres appareils','Sign out other devices'], othersDone:['تم تسجيل الخروج من الأجهزة الأخرى.','Les autres appareils ont été déconnectés.','Other devices have been signed out.'],
+  postHeroCopy:['خطوات بسيطة لتصل إلى الباحثين عن مكانهم القادم في جيبوتي.','Quelques étapes pour rencontrer ceux qui cherchent leur futur lieu à Djibouti.','A few simple steps to reach people looking for their next place in Djibouti.'],
+  postCompletion:['اكتمال البيانات المطلوبة','Champs obligatoires remplis','Required fields completed'],
+  postIntro:['كل عقار له حكاية. لنبدأ بالتفاصيل.','Chaque bien a une histoire. Commençons.','Every property has a story. Let’s start.'],
+  requiredHint:['الحقول المطلوبة مميزة بنجمة *','Les champs obligatoires sont marqués d’un *','Required fields are marked with *'],
+  postSections:['أقسام الإعلان','Sections de l’annonce','Listing sections'],
+  postLocation:['الموقع','Localisation','Location'], postLocationHint:['ساعد المهتمين على اكتشاف موقع العقار','Aidez les visiteurs à situer votre bien','Help visitors discover where your property is'],
+  postPhotos:['الصور','Photos','Photos'], postContact:['الوصف والتواصل','Description et contact','Description and contact'], postContactHint:['أخبر المهتمين بالمزيد عن عقارك','Donnez plus de détails sur votre bien','Tell interested visitors more about your property'],
+  postPhotoLead:['الصور الواضحة تساعد إعلانك على التميز','De belles photos mettent votre annonce en valeur','Clear photos help your listing stand out'], choosePhotos:['أضف صوراً لعقارك','Ajoutez des photos de votre bien','Add photos of your property'], photoFormats:['JPEG، PNG، WebP · حتى 8 صور','JPEG, PNG, WebP · 8 photos maximum','JPEG, PNG, WebP · up to 8 photos'],
+  uploadingPhotos:['جارٍ رفع الصور','Transfert des photos','Uploading photos'],
+  photoCount:['صور محددة','photos sélectionnées','photos selected'], removePhoto:['إزالة الصورة','Supprimer la photo','Remove photo'], coverPhoto:['الغلاف','Couverture','Cover'],
+  titleExample:['مثلاً: شقة مشرقة بالقرب من البحر','Ex. : Appartement lumineux près de la mer','e.g. Bright apartment near the sea'], neighborhoodExample:['اكتب اسم الحي يدوياً','Saisissez le nom du quartier','Enter the neighborhood name'], descriptionExample:['صف المساحة والمميزات وما يجعل هذا العقار مميزاً...','Décrivez l’espace, les équipements et les atouts du bien...','Describe the space, amenities and what makes it special...'],
+  characters:['حرفاً','caractères','characters'], postReviewNote:['سيُراجع إعلانك قبل ظهوره للزوار','Votre annonce sera vérifiée avant publication','Your listing will be reviewed before it appears'],
   photosLabel:['صور العقار (اختياري)','Photos du bien (facultatif)','Property photos (optional)'],
   photosHint:['اختر حتى 8 صور، بحد 5 ميغابايت لكل صورة. ستُعاد معالجة الصور لإزالة بياناتها الوصفية؛ لا تضع فيها معلومات لا ترغب بنشرها.','Jusqu’à 8 photos de 5 Mo. Les images sont réencodées pour supprimer les métadonnées ; évitez les informations privées.','Choose up to 8 photos, 5 MB each. Photos are re-encoded to remove metadata; avoid including private information.'],
   photoInvalid:['اختر حتى 8 صور JPEG أو PNG أو WebP، بحجم لا يتجاوز 5 ميغابايت لكل صورة.','Choisissez au maximum 8 photos JPEG, PNG ou WebP de 5 Mo chacune.','Choose up to 8 JPEG, PNG or WebP photos, at most 5 MB each.'],
@@ -70,6 +82,7 @@ const types = ['apartment','house','villa','land','building','shop','office','wa
 let recoveryMode = false, sendingMagicLink = false, socialBusy = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
 const pendingFavorites = new Set();
+let selectedPhotos = [], photoSelectionError = false;
 function options(select, includeAll) {
   const old = select.value;
   select.innerHTML = (includeAll ? `<option value="">${escapeHtml(t('allTypes'))}</option>` : '') + types.map(type => `<option value="${type}">${escapeHtml(t(type))}</option>`).join('');
@@ -90,6 +103,8 @@ function translate() {
   $('#post-form [type=submit]').textContent = t(editingId ? 'saveChanges' : 'sendReview');
   $('#post-dialog h2').textContent = t(editingId ? 'editTitle' : 'postTitle');
   $('#photo-section').hidden=Boolean(editingId);
+  $('[data-post-jump=photo-section]').hidden=Boolean(editingId);
+  updatePostIndicators(); renderPhotoPreviews();
   if (session && $('#account-dialog').open) renderMyListings();
   const emailAvailable = Boolean(client && config.signupEnabled && config.authRedirectUrl);
   $('#auth-form [type=submit]').disabled = !emailAvailable || sendingMagicLink;
@@ -215,7 +230,7 @@ $('#listings').addEventListener('click',e=>{const fav=e.target.closest('[data-fa
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));
 $('#account-button').addEventListener('click',()=>{if(!client){notice(t('notConfigured'));return;} if(session){show('#account-dialog'); loadMyListings();} else show('#auth-dialog');});
 $('#sign-out').addEventListener('click',async()=>{ const {error}=await client.auth.signOut(); if(error) $('#account-message').textContent=t('authError'); else $('#account-dialog').close(); });
-function openNewPost() { if(!client){notice(t('notConfigured'));return;} if(!session){show('#auth-dialog');return;} editingId=null; $('#post-form').reset(); $('#post-form [type=submit]').disabled=false; $('#photo-preview').replaceChildren(); options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
+function openNewPost() { if(!client){notice(t('notConfigured'));return;} if(!session){show('#auth-dialog');return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
 $('#post-button').addEventListener('click',openNewPost);
 $('#owner-post').addEventListener('click',openNewPost);
 $('#account-add').addEventListener('click',()=>{ $('#account-dialog').close(); openNewPost(); });
@@ -234,7 +249,7 @@ function renderMyListings() {
 }
 $('#my-listings').addEventListener('click',async e=>{
   const edit=e.target.closest('[data-edit]'), del=e.target.closest('[data-delete]');
-  if(edit){ const p=myProperties.find(row=>row.id===edit.dataset.edit); if(!p || p.status!=='pending') return; editingId=p.id; const form=$('#post-form'); form.reset(); form.querySelector('[type=submit]').disabled=false; for(const name of ['title','description','property_type','transaction_type','price_djf','city','district','neighbourhood','area_sqm','bedrooms','bathrooms','latitude','longitude','contact_phone']) form.elements[name].value=p[name] ?? ''; $('#post-message').textContent=''; $('#account-dialog').close(); translate(); show('#post-dialog'); }
+  if(edit){ const p=myProperties.find(row=>row.id===edit.dataset.edit); if(!p || p.status!=='pending') return; editingId=p.id; const form=$('#post-form'); form.reset(); resetPhotoSelection(); $('#post-dialog').scrollTop=0; form.querySelector('[type=submit]').disabled=false; for(const name of ['title','description','property_type','transaction_type','price_djf','city','district','neighbourhood','area_sqm','bedrooms','bathrooms','latitude','longitude','contact_phone']) form.elements[name].value=p[name] ?? ''; $('#post-message').textContent=''; $('#account-dialog').close(); translate(); show('#post-dialog'); }
   if(del && window.confirm(t('deleteConfirm'))){
     del.disabled=true;
     try {
@@ -363,14 +378,42 @@ async function attachPhotos(items) {
     signed.forEach(entry=>{ const p=byId.get(pathToId.get(entry?.path)); const url=entry?.signedUrl; if(!p || entry.error || !url) return; try {if(new URL(url).origin!==new URL(config.url).origin)return;} catch{return;} p.photos.push(url); });
   } catch { /* Listings remain usable even if photos cannot be loaded. */ }
 }
-function previewPhotos() {
-  const files=[...$('#photo-input').files], preview=$('#photo-preview'); preview.replaceChildren();
-  if(files.length>8 || files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size>5242880 || !f.size)){ $('#post-message').textContent=t('photoInvalid'); return false; }
-  $('#post-message').textContent='';
-  files.forEach(file=>{ const reader=new FileReader(); reader.onload=()=>{if(!preview.isConnected)return; const image=document.createElement('img');image.src=reader.result;image.alt='';preview.append(image);};reader.readAsDataURL(file); });
-  return true;
+function updatePostIndicators() {
+  const form=$('#post-form');
+  const required=[...form.querySelectorAll('[required]')].filter(el=>!el.disabled);
+  const complete=required.filter(el=>String(el.value).trim() && el.checkValidity()).length;
+  $('#post-progress-text').textContent=`${complete} / ${required.length}`;
+  $('#post-progress-bar').style.width=`${required.length ? Math.round(100*complete/required.length) : 0}%`;
+  const description=form.elements.description.value.length;
+  $('#description-count').textContent=`${description} / 10000 ${t('characters')}`;
+  const value=Number(form.elements.price_djf.value);
+  $('#price-preview').textContent=value>0 && Number.isFinite(value) ? formatPrice(value) : '';
 }
-$('#photo-input').addEventListener('change',previewPhotos);
+function renderPhotoPreviews() {
+  const preview=$('#photo-preview'); preview.replaceChildren();
+  $('#photo-count').textContent=selectedPhotos.length ? `${selectedPhotos.length} / 8 ${t('photoCount')}` : '';
+  selectedPhotos.forEach((file,index)=>{
+    const item=document.createElement('div');item.className='photo-item';
+    const image=document.createElement('img');image.alt='';item.append(image);
+    const remove=document.createElement('button');remove.type='button';remove.className='photo-remove';remove.textContent='×';remove.setAttribute('aria-label',`${t('removePhoto')} ${index+1}`);
+    remove.addEventListener('click',()=>{selectedPhotos.splice(index,1);photoSelectionError=false;$('#post-message').textContent='';renderPhotoPreviews();});item.append(remove);
+    if(index===0){const badge=document.createElement('span');badge.className='photo-order';badge.textContent=t('coverPhoto');item.append(badge);}
+    preview.append(item);
+    const reader=new FileReader();reader.onload=()=>{if(item.isConnected) image.src=reader.result;};reader.readAsDataURL(file);
+  });
+}
+function resetPhotoSelection(){selectedPhotos=[];photoSelectionError=false;$('#photo-input').value='';renderPhotoPreviews();}
+$('#photo-input').addEventListener('change',e=>{
+  const files=[...e.currentTarget.files]; e.currentTarget.value='';
+  if(!files.length) return;
+  if(selectedPhotos.length+files.length>8 || files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size>5242880 || !f.size)){
+    photoSelectionError=true;$('#post-message').textContent=t('photoInvalid');return;
+  }
+  selectedPhotos.push(...files);photoSelectionError=false;$('#post-message').textContent='';renderPhotoPreviews();
+});
+$('#post-form').addEventListener('input',updatePostIndicators);
+$('#post-form').addEventListener('change',updatePostIndicators);
+document.querySelectorAll('[data-post-jump]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.postJump).scrollIntoView({behavior:'smooth',block:'start'})));
 // Drawing pixels to a new canvas drops EXIF/GPS metadata. Output is always JPEG.
 async function preparePhoto(file) {
   const bitmap=await createImageBitmap(file);
@@ -388,8 +431,8 @@ $('#post-form').addEventListener('submit',async e=>{
   e.preventDefault(); if(!client || !session) return;
   const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#post-message');
   if(button.disabled || !form.reportValidity()) return;
-  const files=editingId ? [] : [...$('#photo-input').files];
-  if(!editingId && !previewPhotos()) return;
+  const files=editingId ? [] : [...selectedPhotos];
+  if(!editingId && photoSelectionError){msg.textContent=t('photoInvalid');return;}
   const data=Object.fromEntries(new FormData(form)); delete data.photos;
   if ((data.latitude === '') !== (data.longitude === '')) {msg.textContent=t('locationPair'); return;}
   for(const key of ['price_djf','area_sqm','bedrooms','bathrooms','latitude','longitude']) data[key]=data[key] === '' ? null : Number(data[key]);
@@ -401,10 +444,10 @@ $('#post-form').addEventListener('submit',async e=>{
     if(editingId){ const result=await client.from('properties').update(data).eq('id',editingId).eq('owner_id',session.user.id).eq('status','pending').select('id').maybeSingle(); if(result.error || !result.data) throw result.error || new Error('not editable'); editingId=null; form.reset(); options($('#post-type'),false); translate(); msg.textContent=t('saved'); }
     else if(prepared.length){
       const result=await client.from('properties').insert({...data,photo_uploading:true}).select('id').single(); if(result.error || !result.data) throw result.error || new Error('not created'); created=true;
-      for(let i=0;i<prepared.length;i++){const uploaded=await client.storage.from('property-photos').upload(`${result.data.id}/${i+1}`,prepared[i],{contentType:'image/jpeg',upsert:false}); if(uploaded.error) throw uploaded.error;}
+      for(let i=0;i<prepared.length;i++){msg.textContent=`${t('uploadingPhotos')} ${i+1} / ${prepared.length}…`;const uploaded=await client.storage.from('property-photos').upload(`${result.data.id}/${i+1}`,prepared[i],{contentType:'image/jpeg',upsert:false}); if(uploaded.error) throw uploaded.error;}
       const finished=await client.rpc('finish_property_photos',{property_id:result.data.id}); if(finished.error) throw finished.error;
-      form.reset();$('#photo-preview').replaceChildren();options($('#post-type'),false);msg.textContent=t('sent');
-    } else { const {error}=await client.from('properties').insert(data); if(error) throw error; form.reset(); options($('#post-type'),false); msg.textContent=t('sent'); }
+      form.reset();resetPhotoSelection();options($('#post-type'),false);updatePostIndicators();msg.textContent=t('sent');
+    } else { const {error}=await client.from('properties').insert(data); if(error) throw error; form.reset(); resetPhotoSelection(); options($('#post-type'),false); updatePostIndicators(); msg.textContent=t('sent'); }
   } catch { failed=true; msg.textContent=t(created ? 'photoUploadError' : 'postError'); } finally {button.disabled=failed;}
 });
 translate();
