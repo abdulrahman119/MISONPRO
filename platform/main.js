@@ -40,7 +40,7 @@ function options(select, includeAll) {
 function translate() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('#language-label').textContent = { ar:'العربية', fr:'Français', en:'English' }[lang];
-  $('#language-button').setAttribute('aria-label', t('languageTitle'));
+  $('#language-button').setAttribute('aria-label', `${t('languageTitle')} · ${{ ar:'العربية', fr:'Français', en:'English' }[lang]}`);
   $('#language-close').setAttribute('aria-label', t('closeLanguage'));
   document.querySelectorAll('.language-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.language === lang)));
   localStorage.setItem('mison:language',lang);
@@ -141,7 +141,11 @@ languageButton.addEventListener('click',()=>{
 });
 $('#language-close').addEventListener('click',closeLanguage);
 languageBackdrop.addEventListener('click',closeLanguage);
-languageDialog.addEventListener('click',e=>{if(e.target===languageDialog) closeLanguage();});
+languageDialog.addEventListener('click',e=>{
+  if (e.target!==languageDialog || languageFallback) return;
+  const rect=languageDialog.getBoundingClientRect();
+  if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) closeLanguage();
+});
 languageDialog.addEventListener('close',finishLanguageClose);
 languageDialog.addEventListener('keydown',e=>{
   if (e.key==='Escape' && languageFallback) {e.preventDefault();closeLanguage();return;}

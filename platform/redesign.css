@@ -237,3 +237,61 @@ dialog input, dialog select, dialog textarea { border-color: #dbe7dc; border-rad
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Language selector: compact globe trigger and distraction-free selection. */
+.language-button {
+  width: 42px; height: 42px; min-height: 42px; flex: none; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: #222;
+}
+.language-button:hover { background: #f2f3f2; }
+.language-button svg { width: 20px; height: 20px; }
+.language-button #language-label { display: none; }
+.language-dialog {
+  width: min(760px, calc(100% - 48px)); height: auto;
+  max-height: min(720px, calc(100vh - 48px)); max-height: min(720px, calc(100dvh - 48px));
+  margin: auto; inset: 0; border-radius: 18px; background: #fff; color: #222;
+  box-shadow: 0 20px 70px rgba(0,0,0,.22);
+}
+.language-dialog::backdrop { background: rgba(0,0,0,.48); }
+.language-backdrop { background: rgba(0,0,0,.48); }
+.language-dialog-head {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  min-height: 64px; padding: 12px 24px; border-bottom: 1px solid #ebebeb; color: #222;
+}
+.language-dialog-header-title { font-size: 14px; font-weight: 800; }
+.language-dialog-close, .language-dialog-spacer { width: 40px; height: 40px; }
+.language-dialog-close { color: #222; }
+.language-dialog-close:hover { background: #f3f3f3; }
+.language-dialog-body { padding: 0 32px 40px; }
+.language-tab {
+  display: inline-flex; align-items: center; min-height: 56px;
+  border-bottom: 2px solid #222; color: #222; font-size: 13px; font-weight: 800;
+}
+.language-dialog-body h2 { margin: 28px 0 4px; color: #222; font-size: 22px; line-height: 1.45; letter-spacing: 0; }
+.language-dialog-body p { margin: 0; color: #717171; font-size: 13px; line-height: 1.65; }
+.language-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.language-option {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-width: 0; min-height: 92px; padding: 15px 18px; border: 1px solid #e4e4e4;
+  border-radius: 10px; background: #fff; color: #222; text-align: start;
+}
+.language-option:hover { border-color: #222; background: #f7f7f7; }
+.language-option[aria-pressed=true] { border-color: #222; background: #f7f7f7; box-shadow: inset 0 0 0 1px #222; }
+.language-option .language-option-name { max-width: calc(100% - 28px); font-size: 15px; font-weight: 800; }
+.language-option-code { color: #717171; font-family: Arial,sans-serif; font-size: 11px; letter-spacing: .07em; }
+.language-check { position: absolute; inset-block-start: 16px; inset-inline-end: 16px; width: 19px; height: 19px; color: #222; opacity: 0; }
+.language-option[aria-pressed=true] .language-check { opacity: 1; }
+@media (max-width: 600px) {
+  .language-button { width: 40px; height: 40px; min-height: 40px; padding: 0; }
+  .language-button svg { width: 19px; height: 19px; }
+  .language-dialog {
+    inset: 0; width: 100%; max-width: 100%; height: 100vh; height: 100dvh;
+    max-height: 100vh; max-height: 100dvh; margin: 0; border-radius: 0;
+  }
+  .language-dialog-head { min-height: 64px; padding: 10px 16px; }
+  .language-dialog-body { padding: 0 24px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .language-dialog-body h2 { margin-top: 25px; font-size: 21px; }
+  .language-grid { grid-template-columns: 1fr; gap: 8px; margin-top: 22px; }
+  .language-option { min-height: 70px; padding: 12px 16px; }
+  .language-check { inset-block-start: 25px; }
+}

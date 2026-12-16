@@ -23,6 +23,11 @@ function chooseLanguage(w, code) {
   assert.equal(dialog.hasAttribute('open'),false);
   assert.equal(button.getAttribute('aria-expanded'),'false');
   assert.equal(w.document.activeElement,button);
+  assert.equal(w.document.documentElement.lang,code);
+  assert.equal(w.document.documentElement.dir,code==='ar' ? 'rtl' : 'ltr');
+  assert.equal(w.localStorage.getItem('mison:language'),code);
+  assert.equal(w.document.querySelector(`.language-option[data-language="${code}"]`).getAttribute('aria-pressed'),'true');
+  assert.match(button.getAttribute('aria-label'), /العربية|Français|English/);
 }
 let w=setup({},()=>{throw new Error('unexpected request');});
 assert.equal(w.document.querySelector('#connection-notice').hidden,false);
@@ -31,6 +36,14 @@ for (const language of ['ar','fr','en']) {
   chooseLanguage(w,language);
   for (const el of w.document.querySelectorAll('[data-t]')) assert.notEqual(el.textContent,el.dataset.t,`missing ${language} translation: ${el.dataset.t}`);
 }
+// Clicking an empty area inside the full-screen dialog must not dismiss it.
+const nativeDialog=w.document.querySelector('#language-dialog');
+nativeDialog.getBoundingClientRect=()=>({left:10,right:310,top:20,bottom:620});
+w.document.querySelector('#language-button').click();
+nativeDialog.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:100,clientY:200}));
+assert.equal(nativeDialog.open,true,'inside clicks keep the language dialog open');
+nativeDialog.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:1,clientY:1}));
+assert.equal(nativeDialog.open,false,'native backdrop click closes the dialog');
 const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
 assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
 assert.ok(fs.existsSync('dist/platform/assets/red-sea-home.webp'));
@@ -52,6 +65,9 @@ w.HTMLDialogElement.prototype.showModal=undefined;
 w.document.querySelector('#language-button').click();
 assert.equal(w.document.querySelector('#language-backdrop').hidden,false);
 assert.equal(w.document.body.style.overflow,'hidden');
+w.document.querySelector('#language-close').focus();
+w.document.querySelector('#language-close').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true}));
+assert.equal(w.document.activeElement.dataset.language,'en','fallback traps keyboard focus');
 w.document.querySelector('.language-option[aria-pressed="true"]').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
 assert.equal(w.document.querySelector('#language-dialog').hasAttribute('open'),false);
 assert.equal(w.document.body.style.overflow,'');
