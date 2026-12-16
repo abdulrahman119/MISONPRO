@@ -69,6 +69,7 @@ passwordUpdated=false;
 w=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=recovery`);
 await wait(()=>w.document.querySelector('#password-dialog').open);
 assert.equal(w.document.querySelector('#current-password-label').hidden,true);
+assert.match(fs.readFileSync('dist/platform/style.css','utf8'), /dialog form label\[hidden\]\s*\{\s*display\s*:\s*none\s*\}/);
 passwordForm=w.document.querySelector('#password-form');passwordForm.elements.new_password.value='recovered-passphrase';passwordForm.elements.confirm_password.value='recovered-passphrase';
 submit(w,'#password-form');await wait(()=>passwordUpdated);await wait(()=>!w.document.querySelector('#password-dialog').open);
 assert.equal(w.sessionStorage.getItem('mison:passwordRecovery'),null);
