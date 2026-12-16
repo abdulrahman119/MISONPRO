@@ -310,3 +310,22 @@ dialog input, dialog select, dialog textarea { border-color: #dbe7dc; border-rad
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: #e1e9e0; }
 .auth-dialog .form-actions .button { width: 100%; }
 @media (max-width: 480px) { .auth-dialog { padding: 24px; } }
+
+/* A warmer coastal palette inspired by Djibouti, without implying an actual listing. */
+:root { --forest: #075e60; --ink: #12383b; --gold: #e9ad70; }
+.topline { background: #073b40; }
+.brand-mark, .button-dark { background: #075e60; }
+.button-dark:hover { background: #06494c; }
+.hero-visual { background-image: url('./assets/djibouti-hero-v2.webp'); }
+.hero::after { background: linear-gradient(270deg,rgba(5,39,44,.93),rgba(5,39,44,.64) 38%,rgba(5,39,44,.08)); }
+html[dir=ltr] .hero::after { background: linear-gradient(90deg,rgba(5,39,44,.93),rgba(5,39,44,.64) 38%,rgba(5,39,44,.08)); }
+.hero h1 em { color: #ffcf99; }
+.search-wrap { box-shadow: 0 20px 60px rgba(3,71,70,.15); }
+.category-card, .property-card { border-radius: 16px; overflow: hidden; }
+.owner-banner { background: #075e60; }
+.map-section { margin: 8px 0 20px; padding: 18px; border: 1px solid #d8e8e5; border-radius: 12px; background: #f6faf8; }
+.map-section > p { color: #536c65; font-size: 12px; line-height: 1.7; }
+.property-map { height: 280px; margin-top: 15px; border-radius: 8px; direction:ltr; }
+.property-map[hidden] { display:none; }
+.coordinate-fields { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .coordinate-fields { grid-template-columns: 1fr; gap: 0; } }

@@ -7,13 +7,14 @@
     "build": "node tools/build.mjs",
     "serve": "python3 -m http.server 8080 --bind 0.0.0.0",
     "check": "node tools/check.mjs",
-    "test": "npm run build && node tools/test-language.mjs && node tools/test-platform.mjs && node tools/test-auth.mjs"
+    "test": "npm run build && node tools/test-language.mjs && node tools/test-platform.mjs && node tools/test-auth.mjs && node tools/test-admin.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.1"
+    "@supabase/supabase-js": "2.120.1",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "esbuild": "0.25.5",

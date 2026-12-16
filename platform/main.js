@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import L from 'leaflet';
 
 // Public browser configuration only; never place a service-role/secret key here.
 const config = window.MISON_CONFIG || {};
@@ -13,6 +14,13 @@ Object.assign(translations, {
   topline:['مساحات أجمل لحياة أفضل','De plus beaux espaces pour mieux vivre','Better spaces for better living'],navDiscover:['اكتشف','Découvrir','Discover'],howLink:['تعرّف علينا','En savoir plus','Get to know us'],illustrative:['صورة تصورية مولّدة بالذكاء الاصطناعي','Image conceptuelle générée par IA','AI-generated conceptual image'],searchTitle:['لنجد المكان المناسب لك','Trouvons le lieu qui vous ressemble','Let’s find your place'],searchSub:['ابحث حسب ما يهمك','Cherchez selon vos critères','Search by what matters to you'],promiseOne:['عقارات لمختلف احتياجاتك','Des biens pour vos besoins','Properties for your needs'],promiseTwo:['تواصل مباشر','Contact direct','Direct contact'],promiseThree:['مصممة لجيبوتي','Pensé pour Djibouti','Made for Djibouti'],reset:['مسح الفلاتر','Effacer les filtres','Clear filters'],sortLabel:['ترتيب النتائج','Trier les résultats','Sort results'],newest:['الأحدث أولاً','Plus récents','Newest first'],priceLow:['السعر: الأقل أولاً','Prix croissant','Price: low to high'],priceHigh:['السعر: الأعلى أولاً','Prix décroissant','Price: high to low'],emptyTitle:['المكان المناسب في انتظارك','Votre lieu vous attend','Your place is waiting'],loading:['جارٍ تحميل العقارات…','Chargement des annonces…','Loading properties…'],results:['إعلان معروض (بحد أقصى 100)','annonces affichées (100 maximum)','listings shown (100 maximum)'],categoriesKicker:['ابدأ من هنا','Commencez ici','Start here'],categoriesTitle:['مساحة لكل طموح.','Un espace pour chaque ambition.','A space for every ambition.'],categoriesCopy:['أيّاً كان ما تبحث عنه، اجعل رحلتك تبدأ بالاختيار المناسب.','Quel que soit votre projet, commencez par le bon choix.','Whatever you are looking for, begin with the right choice.'],viewAll:['عرض كل العقارات ↗','Voir tous les biens ↗','View all properties ↗'],categoryNote:['الصور للتوضيح وليست إعلانات عقارية.','Images illustratives, pas des annonces.','Illustrative images, not property listings.'],plumbing:['السباكة','Plomberie','Plumbing'],electricity:['الكهرباء','Électricité','Electrical'],interiors:['التصميم الداخلي','Décoration intérieure','Interior design'],cleaning:['التنظيف','Nettoyage','Cleaning'],ownerKicker:['لديك عقار؟','Vous avez un bien ?','Have a property?'],ownerTitle:['المكان المناسب لشخص آخر، يبدأ بك.','Le bon endroit pour quelqu’un commence avec vous.','Someone’s right place starts with you.'],ownerCopy:['أرسل تفاصيل عقارك للمراجعة، واتخذ خطوتك الأولى معنا.','Envoyez votre annonce pour vérification et commencez avec nous.','Submit your property for review and take the first step with us.'],footerCopy:['وجهتك للبحث عن مكان يستحق أن تسميه منزلاً.','Votre destination pour trouver un lieu où vous sentir chez vous.','Your destination for finding a place to call home.'],footerExplore:['استكشف','Explorer','Explore'],backTop:['العودة للأعلى ↑','Retour en haut ↑','Back to top ↑'],accountKicker:['مساحتك الخاصة','Votre espace','Your space'],myListings:['إعلاناتي','Mes annonces','My listings'],myAccount:['حسابي','Mon compte','My account'],myEmpty:['لم ترسل أي إعلانات بعد.','Vous n’avez pas encore envoyé d’annonce.','You haven’t submitted any listings yet.'],myError:['تعذر تحميل إعلاناتك. حاول مجدداً.','Impossible de charger vos annonces. Réessayez.','Could not load your listings. Please try again.'],pending:['بانتظار المراجعة','En attente de vérification','Pending review'],published:['منشور','Publié','Published'],rejected:['مرفوض','Refusé','Rejected'],edit:['تعديل','Modifier','Edit'],delete:['حذف','Supprimer','Delete'],deleteConfirm:['هل تريد حذف هذا الإعلان نهائياً؟','Supprimer définitivement cette annonce ?','Permanently delete this listing?'],deleteError:['تعذر حذف الإعلان. حاول مجدداً.','Impossible de supprimer l’annonce. Réessayez.','Could not delete the listing. Please try again.'],editTitle:['تعديل الإعلان','Modifier l’annonce','Edit listing'],saveChanges:['حفظ التعديلات ↗','Enregistrer ↗','Save changes ↗'],saved:['تم حفظ التعديلات. الإعلان ما زال بانتظار المراجعة.','Modifications enregistrées. L’annonce reste en attente.','Changes saved. The listing remains pending review.'],editOnlyPending:['يمكن تعديل الإعلانات التي تنتظر المراجعة فقط.','Seules les annonces en attente peuvent être modifiées.','Only pending listings can be edited.']
 });
 Object.assign(translations, {
+  mapTitle:['الموقع على الخريطة (اختياري)','Emplacement sur la carte (facultatif)','Location on map (optional)'],
+  mapPrivacy:['الموقع الدقيق سيظهر للجميع بعد نشر الإعلان. عند فتح الخريطة يُحمّل المحتوى من OpenStreetMap.','La position exacte sera publique après publication. La carte charge des données depuis OpenStreetMap.','The exact location will be public once published. Opening the map loads content from OpenStreetMap.'],
+  openMap:['اختيار الموقع على الخريطة','Choisir sur la carte','Choose on map'],
+  mapHint:['انقر على الخريطة لإضافة الدبوس أو أدخل الإحداثيات يدوياً.','Cliquez sur la carte ou saisissez les coordonnées.','Click the map to place a pin or enter coordinates manually.'],
+  latitude:['خط العرض','Latitude','Latitude'], longitude:['خط الطول','Longitude','Longitude'], clearLocation:['إزالة الموقع','Retirer la position','Remove location'],
+  locationPair:['أدخل خط العرض وخط الطول معاً أو اتركهما فارغين.','Saisissez les deux coordonnées ou laissez-les vides.','Enter both coordinates or leave both blank.'],
+  viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول أو إنشاء حساب','Connexion ou création de compte','Sign in or create an account'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
   googleSignIn:['المتابعة باستخدام Google','Continuer avec Google','Continue with Google'],
@@ -98,7 +106,7 @@ async function load() {
   if (onlyFavorites && favoriteIds.size === 0) { properties=[]; listState='ready'; render(); return; }
   const sort = $('#sort').value;
   const sortColumn = sort === 'newest' ? 'created_at' : 'price_djf';
-  let q = client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,contact_phone,created_at').eq('status','published').order(sortColumn,{ascending:sort === 'priceLow'}).limit(100);
+  let q = client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,latitude,longitude,contact_phone,created_at').eq('status','published').order(sortColumn,{ascending:sort === 'priceLow'}).limit(100);
   const deal=$('#search-transaction').value, type=$('#search-type').value, city=$('#search-city').value.trim(), max=$('#search-max').value;
   if (onlyFavorites) q=q.in('id', [...favoriteIds]);
   if (deal) q=q.eq('transaction_type',deal); if(type) q=q.eq('property_type',type); if(city) q=q.ilike('city',city.replace(/[%_\\]/g,'\\$&')); if(max) q=q.lte('price_djf',Number(max));
@@ -133,7 +141,10 @@ function detail(id, property) {
   const phone = String(p.contact_phone || '');
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${p.title} — ${location.origin}${location.pathname}?property=${p.id}`)}`;
   const validPhone = /^\+?[0-9]{8,15}$/.test(phone);
-  $('#detail-content').innerHTML = `<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${validPhone ? `<a class="button button-dark" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a></div>`;
+  const lat=Number(p.latitude), lng=Number(p.longitude);
+  const hasLocation=p.latitude != null && p.longitude != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180;
+  const mapLink=hasLocation ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}` : '';
+  $('#detail-content').innerHTML = `<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${hasLocation ? `<a class="outline-button" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewMap'))} ↗</a>` : ''}${validPhone ? `<a class="button button-dark" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a></div>`;
   show('#detail-dialog');
 }
 const languageButton = $('#language-button'), languageDialog = $('#language-dialog'), languageBackdrop = $('#language-backdrop');
@@ -195,7 +206,7 @@ async function loadMyListings() {
   const userId=session.user.id;
   $('#account-email').textContent=session.user.email || '';
   $('#account-message').textContent=t('loading');
-  const {data,error}=await client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,contact_phone,status,created_at').eq('owner_id',userId).order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,latitude,longitude,contact_phone,status,created_at').eq('owner_id',userId).order('created_at',{ascending:false}).limit(100);
   if(!session || session.user.id !== userId) return;
   if(error){ $('#account-message').textContent=t('myError'); return; }
   myProperties=data || []; $('#account-message').textContent=''; renderMyListings();
@@ -205,7 +216,7 @@ function renderMyListings() {
 }
 $('#my-listings').addEventListener('click',async e=>{
   const edit=e.target.closest('[data-edit]'), del=e.target.closest('[data-delete]');
-  if(edit){ const p=myProperties.find(row=>row.id===edit.dataset.edit); if(!p || p.status!=='pending') return; editingId=p.id; const form=$('#post-form'); form.reset(); for(const name of ['title','description','property_type','transaction_type','price_djf','city','district','neighbourhood','area_sqm','bedrooms','bathrooms','contact_phone']) form.elements[name].value=p[name] ?? ''; $('#post-message').textContent=''; $('#account-dialog').close(); translate(); show('#post-dialog'); }
+  if(edit){ const p=myProperties.find(row=>row.id===edit.dataset.edit); if(!p || p.status!=='pending') return; editingId=p.id; const form=$('#post-form'); form.reset(); for(const name of ['title','description','property_type','transaction_type','price_djf','city','district','neighbourhood','area_sqm','bedrooms','bathrooms','latitude','longitude','contact_phone']) form.elements[name].value=p[name] ?? ''; $('#post-message').textContent=''; $('#account-dialog').close(); translate(); show('#post-dialog'); }
   if(del && window.confirm(t('deleteConfirm'))){ del.disabled=true; const {data,error}=await client.from('properties').delete().eq('id',del.dataset.delete).eq('owner_id',session.user.id).select('id').maybeSingle(); if(error || !data){ $('#account-message').textContent=t('deleteError'); del.disabled=false; return; } await loadMyListings(); await load(); }
 });
 async function sendMagicLink() {
@@ -268,12 +279,35 @@ $('#sign-out-others').addEventListener('click',async e=>{
   catch {$('#account-security-message').textContent=t('authError');} finally {button.disabled=false;}
 });
 
+let propertyMap=null, propertyMarker=null;
+function syncMapMarker() {
+  if (!propertyMap) return;
+  const f=$('#post-form'), a=f.elements.latitude.value, b=f.elements.longitude.value;
+  if (propertyMarker) { propertyMap.removeLayer(propertyMarker); propertyMarker=null; }
+  if (a !== '' && b !== '' && f.elements.latitude.validity.valid && f.elements.longitude.validity.valid) {
+    const position=[Number(a),Number(b)]; propertyMarker=L.marker(position).addTo(propertyMap); propertyMap.setView(position,15);
+  }
+}
+$('#open-map').addEventListener('click',()=>{
+  const el=$('#property-map'); el.hidden=false;
+  if (!propertyMap) {
+    propertyMap=L.map(el).setView([11.5721,43.1456],11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(propertyMap);
+    propertyMap.on('click',event=>{const f=$('#post-form'); f.elements.latitude.value=event.latlng.lat.toFixed(6); f.elements.longitude.value=event.latlng.lng.toFixed(6); syncMapMarker();});
+  }
+  propertyMap.invalidateSize(); syncMapMarker();
+});
+for (const name of ['latitude','longitude']) $('#post-form').elements[name].addEventListener('change',syncMapMarker);
+$('#clear-location').addEventListener('click',()=>{ const f=$('#post-form'); f.elements.latitude.value=''; f.elements.longitude.value=''; syncMapMarker(); });
+$('#post-dialog').addEventListener('close',()=>{ if(propertyMap){propertyMap.remove(); propertyMap=null; propertyMarker=null;} $('#property-map').hidden=true; });
+
 $('#post-form').addEventListener('submit',async e=>{
   e.preventDefault(); if(!client || !session) return;
   const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#post-message');
   if(!form.reportValidity()) return;
   const data=Object.fromEntries(new FormData(form));
-  for(const key of ['price_djf','area_sqm','bedrooms','bathrooms']) data[key]=data[key] === '' ? null : Number(data[key]);
+  if ((data.latitude === '') !== (data.longitude === '')) {msg.textContent=t('locationPair'); return;}
+  for(const key of ['price_djf','area_sqm','bedrooms','bathrooms','latitude','longitude']) data[key]=data[key] === '' ? null : Number(data[key]);
   for(const key of ['title','description','city','district','neighbourhood','contact_phone']) data[key]=data[key].trim();
   if(!data.neighbourhood) data.neighbourhood=null;
   button.disabled=true; msg.textContent=t('saving');
@@ -297,7 +331,7 @@ if(client){
     if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
     const item=properties.find(p=>p.id===id);
     if(item) { detail(id,item); return; }
-    const {data,error}=await client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,contact_phone').eq('status','published').eq('id',id).maybeSingle();
+    const {data,error}=await client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,latitude,longitude,contact_phone').eq('status','published').eq('id',id).maybeSingle();
     if (!error && data) detail(id,data);
   });
 }

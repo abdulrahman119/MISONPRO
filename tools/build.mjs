@@ -59,7 +59,13 @@ const platformOut = path.join(OUT, 'platform');
 fs.mkdirSync(platformOut, { recursive: true });
 for (const f of ['index.html', 'style.css', 'redesign.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
 fs.cpSync(path.join(ROOT, 'platform', 'assets'), path.join(platformOut, 'assets'), { recursive: true });
+fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'leaflet.css'), path.join(platformOut, 'leaflet.css'));
+fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'images'), path.join(platformOut, 'images'), {recursive:true});
 await build({ entryPoints: [path.join(ROOT, 'platform', 'main.js')], outfile: path.join(platformOut, 'app.js'), bundle: true, minify: true, platform: 'browser', target: ['es2020'] });
+const adminOut=path.join(platformOut,'admin');
+fs.mkdirSync(adminOut,{recursive:true});
+for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin',file),path.join(adminOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','admin','main.js')],outfile:path.join(adminOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
 // Only browser-safe keys are permitted: a publishable key or a legacy JWT with role anon.

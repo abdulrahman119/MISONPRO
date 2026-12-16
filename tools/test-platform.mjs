@@ -136,11 +136,24 @@ assert.match(w.document.querySelector('#my-listings').textContent,/My actual lis
 w.document.querySelector('[data-edit]').click();
 assert.equal(w.document.querySelector('#post-dialog').open,true);
 assert.equal(w.document.querySelector('#post-form [name=title]').value,'My actual listing');
+const postForm=w.document.querySelector('#post-form');
+assert.equal(postForm.elements.neighbourhood.tagName,'INPUT','neighbourhood is entered manually');
+w.document.querySelector('#open-map').click();
+assert.equal(w.document.querySelector('#property-map').hidden,false);
+assert.ok(w.document.querySelector('.leaflet-container'),'map initializes only after user requests it');
+assert.ok(w.document.querySelector('.leaflet-control-attribution'),'map provider attribution is present');
+postForm.elements.latitude.value='11.572100';
+postForm.dispatchEvent(new w.Event('submit',{cancelable:true}));
+assert.match(w.document.querySelector('#post-message').textContent,/معاً/);
+assert.equal(calls.some(call=>call.method==='PATCH'),false,'partial coordinates must not be saved');
+postForm.elements.longitude.value='43.145600';
+
 w.document.querySelector('#post-form [name=title]').value='Updated real title';
 w.document.querySelector('#post-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
 await wait(()=>calls.some(call=>call.method==='PATCH'));
 await wait(()=>w.document.querySelector('#post-message').textContent.includes('حفظ'));
 assert.equal(ownerRecord.title,'Updated real title');
+assert.equal(ownerRecord.latitude,11.5721);assert.equal(ownerRecord.longitude,43.1456);
 w.document.querySelector('[data-close="post-dialog"]').click();
 w.document.querySelector('#account-button').click(); await wait(()=>w.document.querySelector('[data-delete]'));
 w.confirm=()=>true; w.document.querySelector('[data-delete]').click();
