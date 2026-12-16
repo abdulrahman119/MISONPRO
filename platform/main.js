@@ -14,12 +14,22 @@ Object.assign(translations, {
 Object.assign(translations, {
   languageTitle:['اللغة','Langue','Language'], chooseLanguage:['اختر لغتك','Choisissez votre langue','Choose your language'],
   languageDescription:['اختر اللغة التي تفضّل تصفح الموقع بها.','Choisissez la langue dans laquelle vous souhaitez parcourir le site.','Choose the language you prefer to browse the site in.'],
+  forgotPassword:['نسيت كلمة المرور؟','Mot de passe oublié ?','Forgot password?'], resetTitle:['استعادة كلمة المرور','Réinitialiser le mot de passe','Reset password'],
+  resetCopy:['أدخل بريدك وسنرسل رابط الاستعادة إن أمكن.','Saisissez votre adresse e-mail pour recevoir un lien si possible.','Enter your email to receive a reset link if possible.'], sendReset:['إرسال رابط الاستعادة','Envoyer le lien','Send reset link'],
+  resetSent:['إذا كان البريد مؤهلاً، فستصلك رسالة برابط الاستعادة.','Si cette adresse est éligible, vous recevrez un lien.','If this email is eligible, a reset link will be sent.'], resetError:['تعذر إرسال الطلب. حاول لاحقاً.','Impossible de traiter la demande. Réessayez plus tard.','Could not process the request. Try again later.'],
+  resetDisabled:['استعادة كلمة المرور غير متاحة حتى اكتمال إعداد البريد.','La récupération sera disponible après configuration des e-mails.','Password recovery is unavailable until email is configured.'],
+  changePassword:['تغيير كلمة المرور','Modifier le mot de passe','Change password'], currentPassword:['كلمة المرور الحالية','Mot de passe actuel','Current password'], newPassword:['كلمة المرور الجديدة (8 أحرف على الأقل)','Nouveau mot de passe (8 caractères minimum)','New password (at least 8 characters)'], confirmPassword:['تأكيد كلمة المرور الجديدة','Confirmer le nouveau mot de passe','Confirm new password'], savePassword:['حفظ كلمة المرور','Enregistrer le mot de passe','Save password'],
+  passwordsMismatch:['كلمتا المرور غير متطابقتين.','Les mots de passe ne correspondent pas.','Passwords do not match.'], passwordError:['تعذر تغيير كلمة المرور. تحقق من البيانات وحاول مجدداً.','Impossible de modifier le mot de passe. Vérifiez vos informations et réessayez.','Could not change the password. Check your details and try again.'],
+  passwordSaved:['تم تغيير كلمة المرور.','Mot de passe modifié.','Password changed.'], recoveryTitle:['اختر كلمة مرور جديدة','Choisissez un nouveau mot de passe','Choose a new password'],
+  linkError:['الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.','Ce lien est invalide ou expiré. Demandez-en un nouveau.','This link is invalid or expired. Request a new one.'],
+  signOutOthers:['الخروج من الأجهزة الأخرى','Déconnecter les autres appareils','Sign out other devices'], othersDone:['تم تسجيل الخروج من الأجهزة الأخرى.','Les autres appareils ont été déconnectés.','Other devices have been signed out.'],
   closeLanguage:['إغلاق','Fermer','Close'], navigation:['التنقل الرئيسي','Navigation principale','Main navigation']
 });
 let lang = localStorage.getItem('mison:language') || 'ar';
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
 const t = key => translations[key]?.[['ar','fr','en'].indexOf(lang)] || key;
 const types = ['apartment','house','villa','land','building','shop','office','warehouse'];
+let recoveryMode = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
 const pendingFavorites = new Set();
 function options(select, includeAll) {
@@ -42,12 +52,17 @@ function translate() {
   $('#post-form [type=submit]').textContent = t(editingId ? 'saveChanges' : 'sendReview');
   $('#post-dialog h2').textContent = t(editingId ? 'editTitle' : 'postTitle');
   if (session && $('#account-dialog').open) renderMyListings();
-  if (!config.signupEnabled) { $('#signup').disabled = true; $('#auth-message').textContent = t('signupDisabled'); }
+  $('#signup').disabled = !config.signupEnabled || !config.authRedirectUrl;
+  $('#forgot-password').disabled = !config.passwordResetEnabled || !config.authRedirectUrl;
+  if ($('#signup').disabled && (!$('#auth-message').textContent || translations.signupDisabled.includes($('#auth-message').textContent))) $('#auth-message').textContent = t('signupDisabled');
+  $('#email-features-status').textContent = $('#forgot-password').disabled ? t('resetDisabled') : '';
+  $('#password-title').textContent = t(recoveryMode ? 'recoveryTitle' : 'changePassword');
   if (!client) { $('#connection-notice').hidden = false; $('#connection-notice').textContent = t('notConfigured'); }
   render();
 }
 function show(id) { const dialog = $(id); if (!dialog.open) dialog.showModal(); }
 function notice(message) { const el = $('#connection-notice'); el.hidden = !message; el.textContent = message || ''; }
+function authNotice(message) { const el = $('#auth-status'); el.hidden = !message; el.textContent = message || ''; }
 function formatPrice(price) { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DJ' : lang === 'fr' ? 'fr-DJ' : 'en-US').format(price) + ' DJF'; }
 function render() {
   const list = properties;
@@ -171,18 +186,66 @@ $('#my-listings').addEventListener('click',async e=>{
   if(del && window.confirm(t('deleteConfirm'))){ del.disabled=true; const {data,error}=await client.from('properties').delete().eq('id',del.dataset.delete).eq('owner_id',session.user.id).select('id').maybeSingle(); if(error || !data){ $('#account-message').textContent=t('deleteError'); del.disabled=false; return; } await loadMyListings(); await load(); }
 });
 async function auth(signup) {
+  if (signup && (!config.signupEnabled || !config.authRedirectUrl)) return;
   const form=$('#auth-form'); if(!form.reportValidity()) return;
+  if (signup && (form.elements.password.value.length < 8 || form.elements.password.value.length > 72)) {$('#auth-message').textContent=t('newPassword'); return;}
   const button=signup ? $('#signup') : form.querySelector('[type=submit]'); const msg=$('#auth-message'); button.disabled=true; msg.textContent=t('saving');
   const values=Object.fromEntries(new FormData(form));
   try {
-    const result=signup ? await client.auth.signUp({email:values.email,password:values.password}) : await client.auth.signInWithPassword({email:values.email,password:values.password});
+    const result=signup ? await client.auth.signUp({email:values.email.trim(),password:values.password,options:{emailRedirectTo:config.authRedirectUrl}}) : await client.auth.signInWithPassword({email:values.email,password:values.password});
     if(result.error) throw result.error;
     if(signup && !result.data.session) { msg.textContent=t('confirmEmail'); form.elements.password.value=''; }
     else { msg.textContent=''; form.reset(); $('#auth-dialog').close(); }
-  } catch { msg.textContent=t('authError'); } finally { button.disabled=false; }
+  } catch { msg.textContent=t('authError'); } finally { button.disabled=signup && (!config.signupEnabled || !config.authRedirectUrl); }
 }
+$('#auth-dialog').addEventListener('close',()=>$('#auth-form').elements.password.value='');
 $('#auth-form').addEventListener('submit',e=>{e.preventDefault();if(client) auth(false);});
 $('#signup').addEventListener('click',()=>{if(client) auth(true);});
+$('#forgot-password').addEventListener('click',()=>{
+  if (!client || !config.passwordResetEnabled || !config.authRedirectUrl) return;
+  $('#reset-request-form').reset(); $('#reset-request-form').elements.email.value=$('#auth-form').elements.email.value;
+  $('#reset-message').textContent=''; $('#auth-dialog').close(); show('#reset-request-dialog');
+});
+$('#reset-request-form').addEventListener('submit',async e=>{
+  e.preventDefault(); if (!client || !config.passwordResetEnabled || !config.authRedirectUrl) return;
+  const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#reset-message');
+  if (!form.reportValidity()) return; button.disabled=true; msg.textContent=t('saving');
+  try { const {error}=await client.auth.resetPasswordForEmail(form.elements.email.value.trim(),{redirectTo:config.authRedirectUrl}); if(error) throw error; msg.textContent=t('resetSent'); }
+  catch {msg.textContent=t('resetError');} finally {button.disabled=false;}
+});
+function openPassword(recovery) {
+  recoveryMode=recovery;
+  const form=$('#password-form'); form.reset(); form.elements.current_password.required=!recovery;
+  $('#current-password-label').hidden=recovery; $('#password-message').textContent='';
+  $('#password-title').textContent=t(recovery ? 'recoveryTitle' : 'changePassword');
+  if ($('#auth-dialog').open) $('#auth-dialog').close(); if ($('#account-dialog').open) $('#account-dialog').close();
+  show('#password-dialog');
+}
+$('#change-password').addEventListener('click',()=>{if(session) openPassword(false);});
+$('#password-dialog').addEventListener('close',()=>$('#password-form').reset());
+$('#password-form').addEventListener('submit',async e=>{
+  e.preventDefault(); if(!client || !session) return;
+  const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#password-message');
+  if (!form.reportValidity()) return;
+  if(form.elements.new_password.value!==form.elements.confirm_password.value) {msg.textContent=t('passwordsMismatch');return;}
+  button.disabled=true; msg.textContent=t('saving');
+  try {
+    if (!recoveryMode) {
+      const userId=session.user.id, email=session.user.email;
+      const {data,error}=await client.auth.signInWithPassword({email,password:form.elements.current_password.value});
+      if (error || !data.session || data.session.user.id !== userId) throw error || new Error('Verification failed');
+    }
+    const {error}=await client.auth.updateUser({password:form.elements.new_password.value}); if(error) throw error;
+    form.reset(); recoveryMode=false; try {sessionStorage.removeItem('mison:passwordRecovery');} catch {}
+    $('#password-dialog').close(); authNotice(t('passwordSaved'));
+  } catch { msg.textContent=t('passwordError'); } finally {button.disabled=false;}
+});
+$('#sign-out-others').addEventListener('click',async e=>{
+  if(!client || !session) return; const button=e.currentTarget; button.disabled=true;
+  try {const {error}=await client.auth.signOut({scope:'others'}); if(error) throw error; $('#account-security-message').textContent=t('othersDone');}
+  catch {$('#account-security-message').textContent=t('authError');} finally {button.disabled=false;}
+});
+
 $('#post-form').addEventListener('submit',async e=>{
   e.preventDefault(); if(!client || !session) return;
   const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#post-message');
@@ -197,8 +260,15 @@ $('#post-form').addEventListener('submit',async e=>{
 });
 translate();
 if(client){
-  client.auth.getSession().then(({data})=>{session=data.session; translate(); loadFavorites();});
-  client.auth.onAuthStateChange((_event,newSession)=>{session=newSession; if(!session) {const wasFavorites=onlyFavorites; onlyFavorites=false; myProperties=[]; $('#favorites-button').setAttribute('aria-pressed','false'); if(wasFavorites) setTimeout(load,0);} translate(); setTimeout(loadFavorites,0);});
+  client.auth.getSession().then(({data})=>{session=data.session; translate(); loadFavorites();
+    try {if(session && sessionStorage.getItem('mison:passwordRecovery')===session.user.id) openPassword(true);} catch {}
+  });
+  client.auth.onAuthStateChange((event,newSession)=>{session=newSession; if(!session) {const wasFavorites=onlyFavorites; onlyFavorites=false; myProperties=[]; try {sessionStorage.removeItem('mison:passwordRecovery');} catch {} $('#favorites-button').setAttribute('aria-pressed','false'); if(wasFavorites) setTimeout(load,0);} translate();
+    if(event==='PASSWORD_RECOVERY' && session) {try {sessionStorage.setItem('mison:passwordRecovery',session.user.id);} catch {} setTimeout(()=>openPassword(true),0);}
+    setTimeout(loadFavorites,0);
+  });
+  const authFragment=new URLSearchParams(location.hash.slice(1));
+  if(authFragment.has('error_code')) {history.replaceState(null,'',location.pathname+location.search); authNotice(t('linkError'));}
   load().then(async ()=>{
     const id=new URLSearchParams(location.search).get('property');
     if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
