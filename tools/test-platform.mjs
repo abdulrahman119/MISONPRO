@@ -33,9 +33,13 @@ for (const language of ['ar','fr','en']) {
 }
 const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
 assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
-assert.ok(fs.existsSync('dist/platform/assets/djibouti-editorial.webp'));
+assert.ok(fs.existsSync('dist/platform/assets/red-sea-home.webp'));
+assert.ok(fs.existsSync('dist/platform/redesign.css'));
 assert.ok(w.document.querySelector('.hero-visual'));
 assert.equal(w.document.querySelector('nav').getAttribute('aria-label'),'Main navigation');
+assert.equal(w.document.querySelector('.search-wrap').getAttribute('aria-label'), 'Let’s find your place');
+assert.equal(w.document.querySelector('.service-grid').getAttribute('aria-label'), 'Home services');
+assert.ok(w.document.querySelector('.hero-bottom [data-t=illustrative]'), 'AI illustration must be disclosed');
 assert.match(w.document.querySelector('.hero-visual').getAttribute('aria-label'), /AI-generated/);
 chooseLanguage(w,'fr');
 assert.equal(w.document.documentElement.dir,'ltr');
