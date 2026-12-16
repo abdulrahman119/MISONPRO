@@ -13,6 +13,13 @@ Object.assign(translations, {
   topline:['مساحات أجمل لحياة أفضل','De plus beaux espaces pour mieux vivre','Better spaces for better living'],navDiscover:['اكتشف','Découvrir','Discover'],howLink:['تعرّف علينا','En savoir plus','Get to know us'],illustrative:['صورة تصورية مولّدة بالذكاء الاصطناعي','Image conceptuelle générée par IA','AI-generated conceptual image'],searchTitle:['لنجد المكان المناسب لك','Trouvons le lieu qui vous ressemble','Let’s find your place'],searchSub:['ابحث حسب ما يهمك','Cherchez selon vos critères','Search by what matters to you'],promiseOne:['عقارات لمختلف احتياجاتك','Des biens pour vos besoins','Properties for your needs'],promiseTwo:['تواصل مباشر','Contact direct','Direct contact'],promiseThree:['مصممة لجيبوتي','Pensé pour Djibouti','Made for Djibouti'],reset:['مسح الفلاتر','Effacer les filtres','Clear filters'],sortLabel:['ترتيب النتائج','Trier les résultats','Sort results'],newest:['الأحدث أولاً','Plus récents','Newest first'],priceLow:['السعر: الأقل أولاً','Prix croissant','Price: low to high'],priceHigh:['السعر: الأعلى أولاً','Prix décroissant','Price: high to low'],emptyTitle:['المكان المناسب في انتظارك','Votre lieu vous attend','Your place is waiting'],loading:['جارٍ تحميل العقارات…','Chargement des annonces…','Loading properties…'],results:['إعلان معروض (بحد أقصى 100)','annonces affichées (100 maximum)','listings shown (100 maximum)'],categoriesKicker:['ابدأ من هنا','Commencez ici','Start here'],categoriesTitle:['مساحة لكل طموح.','Un espace pour chaque ambition.','A space for every ambition.'],categoriesCopy:['أيّاً كان ما تبحث عنه، اجعل رحلتك تبدأ بالاختيار المناسب.','Quel que soit votre projet, commencez par le bon choix.','Whatever you are looking for, begin with the right choice.'],viewAll:['عرض كل العقارات ↗','Voir tous les biens ↗','View all properties ↗'],categoryNote:['الصور للتوضيح وليست إعلانات عقارية.','Images illustratives, pas des annonces.','Illustrative images, not property listings.'],plumbing:['السباكة','Plomberie','Plumbing'],electricity:['الكهرباء','Électricité','Electrical'],interiors:['التصميم الداخلي','Décoration intérieure','Interior design'],cleaning:['التنظيف','Nettoyage','Cleaning'],ownerKicker:['لديك عقار؟','Vous avez un bien ?','Have a property?'],ownerTitle:['المكان المناسب لشخص آخر، يبدأ بك.','Le bon endroit pour quelqu’un commence avec vous.','Someone’s right place starts with you.'],ownerCopy:['أرسل تفاصيل عقارك للمراجعة، واتخذ خطوتك الأولى معنا.','Envoyez votre annonce pour vérification et commencez avec nous.','Submit your property for review and take the first step with us.'],footerCopy:['وجهتك للبحث عن مكان يستحق أن تسميه منزلاً.','Votre destination pour trouver un lieu où vous sentir chez vous.','Your destination for finding a place to call home.'],footerExplore:['استكشف','Explorer','Explore'],backTop:['العودة للأعلى ↑','Retour en haut ↑','Back to top ↑'],accountKicker:['مساحتك الخاصة','Votre espace','Your space'],myListings:['إعلاناتي','Mes annonces','My listings'],myAccount:['حسابي','Mon compte','My account'],myEmpty:['لم ترسل أي إعلانات بعد.','Vous n’avez pas encore envoyé d’annonce.','You haven’t submitted any listings yet.'],myError:['تعذر تحميل إعلاناتك. حاول مجدداً.','Impossible de charger vos annonces. Réessayez.','Could not load your listings. Please try again.'],pending:['بانتظار المراجعة','En attente de vérification','Pending review'],published:['منشور','Publié','Published'],rejected:['مرفوض','Refusé','Rejected'],edit:['تعديل','Modifier','Edit'],delete:['حذف','Supprimer','Delete'],deleteConfirm:['هل تريد حذف هذا الإعلان نهائياً؟','Supprimer définitivement cette annonce ?','Permanently delete this listing?'],deleteError:['تعذر حذف الإعلان. حاول مجدداً.','Impossible de supprimer l’annonce. Réessayez.','Could not delete the listing. Please try again.'],editTitle:['تعديل الإعلان','Modifier l’annonce','Edit listing'],saveChanges:['حفظ التعديلات ↗','Enregistrer ↗','Save changes ↗'],saved:['تم حفظ التعديلات. الإعلان ما زال بانتظار المراجعة.','Modifications enregistrées. L’annonce reste en attente.','Changes saved. The listing remains pending review.'],editOnlyPending:['يمكن تعديل الإعلانات التي تنتظر المراجعة فقط.','Seules les annonces en attente peuvent être modifiées.','Only pending listings can be edited.']
 });
 Object.assign(translations, {
+  authTitle:['تسجيل الدخول أو إنشاء حساب','Connexion ou création de compte','Sign in or create an account'],
+  authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
+  googleSignIn:['المتابعة باستخدام Google','Continuer avec Google','Continue with Google'],
+  microsoftSignIn:['المتابعة باستخدام Microsoft','Continuer avec Microsoft','Continue with Microsoft'],
+  providerUnavailable:['غير متاح حالياً حتى اكتمال الإعداد','Indisponible pendant la configuration','Unavailable until setup is complete'],
+  socialError:['تعذر بدء تسجيل الدخول. يرجى المحاولة مجدداً.','Impossible de démarrer la connexion. Réessayez.','Could not start sign-in. Please try again.'],
+  orEmail:['أو عبر البريد الإلكتروني','ou par e-mail','or use email'],
   magicCopy:['أدخل بريدك الإلكتروني وسنرسل إليك رابطاً آمناً لتسجيل الدخول أو إنشاء حساب، دون كلمة مرور.','Saisissez votre adresse e-mail pour recevoir un lien de connexion ou de création de compte, sans mot de passe.','Enter your email to receive a secure link to sign in or create an account, with no password.'],
   sendMagicLink:['إرسال رابط الدخول','Envoyer le lien de connexion','Send sign-in link'],
   magicHint:['افتح الرابط من بريدك لإكمال الدخول. قد تستغرق الرسالة بضع دقائق.','Ouvrez le lien reçu par e-mail pour continuer. Le message peut prendre quelques minutes.','Open the link in your email to continue. It may take a few minutes to arrive.'],
@@ -37,7 +44,7 @@ let lang = localStorage.getItem('mison:language') || 'ar';
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
 const t = key => translations[key]?.[['ar','fr','en'].indexOf(lang)] || key;
 const types = ['apartment','house','villa','land','building','shop','office','warehouse'];
-let recoveryMode = false, sendingMagicLink = false;
+let recoveryMode = false, sendingMagicLink = false, socialBusy = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
 const pendingFavorites = new Set();
 function options(select, includeAll) {
@@ -62,6 +69,11 @@ function translate() {
   if (session && $('#account-dialog').open) renderMyListings();
   const emailAvailable = Boolean(client && config.signupEnabled && config.authRedirectUrl);
   $('#auth-form [type=submit]').disabled = !emailAvailable || sendingMagicLink;
+  for (const [name, enabled] of [['google',config.googleEnabled],['microsoft',config.microsoftEnabled]]) {
+    const available=Boolean(client && config.authRedirectUrl && enabled);
+    $(`#${name}-signin`).disabled=!available || socialBusy;
+    $(`#${name}-status`).hidden=available;
+  }
   if (!emailAvailable && (!$('#auth-message').textContent || translations.magicDisabled.includes($('#auth-message').textContent))) $('#auth-message').textContent = t('magicDisabled');
   $('#password-title').textContent = t(recoveryMode ? 'recoveryTitle' : 'changePassword');
   if (!client) { $('#connection-notice').hidden = false; $('#connection-notice').textContent = t('notConfigured'); }
@@ -209,6 +221,20 @@ async function sendMagicLink() {
   finally {sendingMagicLink=false; button.disabled=!client || !config.signupEnabled || !config.authRedirectUrl;}
 }
 $('#auth-form').addEventListener('submit',e=>{e.preventDefault();sendMagicLink();});
+async function socialSignIn(provider) {
+  const enabled=provider === 'google' ? config.googleEnabled : provider === 'azure' ? config.microsoftEnabled : false;
+  if (!client || !config.authRedirectUrl || !enabled || socialBusy) return;
+  socialBusy=true; $('#social-message').textContent=''; translate();
+  try {
+    const options={redirectTo:config.authRedirectUrl, queryParams:{prompt:'select_account'}};
+    if(provider === 'azure') options.scopes='email';
+    const {error}=await client.auth.signInWithOAuth({provider,options});
+    if(error) throw error;
+  } catch {$('#social-message').textContent=t('socialError');}
+  finally {socialBusy=false; translate();}
+}
+$('#google-signin').addEventListener('click',()=>socialSignIn('google'));
+$('#microsoft-signin').addEventListener('click',()=>socialSignIn('azure'));
 function openPassword(recovery) {
   recoveryMode=recovery;
   const form=$('#password-form'); form.reset(); form.elements.current_password.required=!recovery;
@@ -260,12 +286,12 @@ if(client){
     try {if(session && sessionStorage.getItem('mison:passwordRecovery')===session.user.id) openPassword(true);} catch {}
   });
   client.auth.onAuthStateChange((event,newSession)=>{session=newSession; if(!session) {const wasFavorites=onlyFavorites; onlyFavorites=false; myProperties=[]; try {sessionStorage.removeItem('mison:passwordRecovery');} catch {} $('#favorites-button').setAttribute('aria-pressed','false'); if(wasFavorites) setTimeout(load,0);} translate();
-    if(event==='SIGNED_IN' && session && (authReturnType==='magiclink' || authReturnType==='signup')) authNotice(t('signedIn'));
+    if(event==='SIGNED_IN' && session && (['magiclink','signup','oauth'].includes(authReturnType))) authNotice(t('signedIn'));
     if(event==='PASSWORD_RECOVERY' && session) {try {sessionStorage.setItem('mison:passwordRecovery',session.user.id);} catch {} setTimeout(()=>openPassword(true),0);}
     setTimeout(loadFavorites,0);
   });
   const authFragment=new URLSearchParams(location.hash.slice(1));
-  if(authFragment.has('error_code')) {history.replaceState(null,'',location.pathname+location.search); authNotice(t('linkError'));}
+  if(authFragment.has('error_code')) {history.replaceState(null,'',location.pathname+location.search); authNotice(t(authFragment.get('error_code') === 'otp_expired' ? 'linkError' : 'socialError'));}
   load().then(async ()=>{
     const id=new URLSearchParams(location.search).get('property');
     if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;

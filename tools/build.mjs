@@ -78,8 +78,10 @@ if (authRedirectUrl) {
 }
 const signupEnabled = env.MISON_ALLOW_SIGNUP === 'true';
 const passwordResetEnabled = env.MISON_ALLOW_PASSWORD_RESET === 'true';
-if ((signupEnabled || passwordResetEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Email flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+const googleEnabled = env.MISON_ALLOW_GOOGLE === 'true';
+const microsoftEnabled = env.MISON_ALLOW_MICROSOFT === 'true';
+if ((signupEnabled || passwordResetEnabled || googleEnabled || microsoftEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, microsoftEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');

@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {JSDOM, VirtualConsole} from 'jsdom';
+import {build} from 'esbuild';
+import path from 'node:path';
 
 const html=fs.readFileSync('dist/platform/index.html','utf8');
 const app=fs.readFileSync('dist/platform/app.js','utf8');
+// Keep the real SDK URL generation but suppress browser navigation in jsdom.
+const bundled=await build({entryPoints:['platform/main.js'],bundle:true,write:false,platform:'browser',format:'iife',plugins:[{name:'intercept-oauth',setup(b){
+ b.onResolve({filter:/^@supabase\/supabase-js$/},()=>({path:'wrapper',namespace:'test-oauth'}));
+ b.onLoad({filter:/.*/,namespace:'test-oauth'},()=>({contents:`import {createClient as real} from ${JSON.stringify(path.resolve('node_modules/@supabase/supabase-js/dist/index.mjs'))};
+ export function createClient(...args) { const client=real(...args); const original=client.auth.signInWithOAuth.bind(client.auth);
+ client.auth.signInWithOAuth=async opts=>{window.oauthCalls.push(opts); if(window.oauthDelay) await new Promise(resolve=>setTimeout(resolve,30)); if(window.oauthFails) return {error:new Error('oauth failed')};
+ const result=await original({...opts,options:{...opts.options,skipBrowserRedirect:true}}); window.oauthUrls.push(result.data.url); return result;}; return client;}`,loader:'js',resolveDir:process.cwd()}));
+}}]});
+const instrumentedApp=bundled.outputFiles[0].text;
 const wait=async predicate=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw new Error('Timed out');};
 const user={id:'3026d4d5-ad98-411e-a144-0c4bd109729f',email:'person@example.invalid',aud:'authenticated',role:'authenticated'};
 const part=Buffer.from(JSON.stringify({sub:user.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
@@ -13,10 +24,11 @@ const redirect='https://preview.example.invalid/platform/';
 const calls=[];
 const windows=[];
 let passwordUpdated=false, allowCurrentPassword=false, otpFails=false;
-function setup(url='https://preview.example.invalid/platform/', enabled=true){
+function setup(url='https://preview.example.invalid/platform/', enabled=true, social=false){
  const console=new VirtualConsole();console.on('jsdomError',error=>{throw error;});
  const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:console}); const w=dom.window;
- w.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:enabled,passwordResetEnabled:enabled,authRedirectUrl:enabled?redirect:''};
+ w.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:enabled,passwordResetEnabled:enabled,authRedirectUrl:enabled?redirect:'',googleEnabled:social,microsoftEnabled:social};
+ w.oauthCalls=[];w.oauthUrls=[];
  w.Headers=Headers;w.Request=Request;w.Response=Response;w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
  w.HTMLElement.prototype.scrollIntoView=()=>{};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
@@ -28,7 +40,7 @@ function setup(url='https://preview.example.invalid/platform/', enabled=true){
   else if(url.includes('/rest/v1/')) result=[];
   return new Response(JSON.stringify(result),{status,headers:{'content-type':'application/json'}});
  };
- windows.push(w); w.eval(app);return w;
+ windows.push(w); w.eval(social ? instrumentedApp : app);return w;
 }
 function submit(w,selector){w.document.querySelector(selector).dispatchEvent(new w.Event('submit',{cancelable:true}));}
 let w=setup(undefined,false);
@@ -36,6 +48,8 @@ assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true)
 assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
 assert.equal(w.document.querySelector('#signup'),null);
 assert.equal(w.document.querySelector('#forgot-password'),null);
+assert.equal(w.document.querySelector('#google-signin').disabled,true);
+assert.equal(w.document.querySelector('#microsoft-signin').disabled,true);
 w.document.querySelector('#auth-form [name=email]').value=user.email;submit(w,'#auth-form');
 await new Promise(r=>setTimeout(r,30));
 assert.equal(calls.some(c=>c.url.includes('/auth/v1/otp')),false,'disabled email login cannot send requests');
@@ -55,6 +69,33 @@ assert.equal(Object.hasOwn(body,'password'),false);
 assert.equal(w.document.querySelector('#auth-dialog').open,true,'requesting a link does not authenticate the user');
 assert.equal(calls.some(c=>c.url.includes('/auth/v1/token')),false,'no password token is sent for login');
 otpFails=true;submit(w,'#auth-form');await wait(()=>w.document.querySelector('#auth-message').textContent.includes('تعذّر'));otpFails=false;
+
+// OAuth uses the real SDK's authorize URL builder; no external login is performed.
+const social=setup(undefined,true,true);
+assert.equal(social.document.querySelector('#google-signin').disabled,false);
+assert.equal(social.document.querySelector('#google-status').hidden,true);
+social.oauthDelay=true;
+social.document.querySelector('#google-signin').click();social.document.querySelector('#microsoft-signin').click();
+await wait(()=>social.oauthUrls.length===1);
+assert.equal(social.oauthCalls.length,1,'concurrent provider attempts are blocked');
+social.oauthDelay=false;
+let oauthUrl=new URL(social.oauthUrls[0]);
+assert.equal(oauthUrl.pathname,'/auth/v1/authorize');
+assert.equal(oauthUrl.searchParams.get('provider'),'google');
+assert.equal(oauthUrl.searchParams.get('redirect_to'),redirect);
+assert.equal(oauthUrl.searchParams.get('prompt'),'select_account');
+social.document.querySelector('#microsoft-signin').click();
+await wait(()=>social.oauthUrls.length===2);
+oauthUrl=new URL(social.oauthUrls[1]);
+assert.equal(oauthUrl.searchParams.get('provider'),'azure');
+assert.equal(oauthUrl.searchParams.get('scopes'),'email');
+assert.equal(oauthUrl.searchParams.get('redirect_to'),redirect);
+social.oauthFails=true;social.document.querySelector('#google-signin').click();
+await wait(()=>social.document.querySelector('#social-message').textContent.includes('تعذر'));
+assert.equal(social.document.querySelector('#google-signin').disabled,false);
+const returned=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=oauth`);
+await wait(()=>returned.document.querySelector('#account-button').textContent.includes('حسابي'));
+assert.match(returned.document.querySelector('#auth-status').textContent,/تم تسجيل الدخول/);
 
 // The browser returns with a magic-link session; existing and new users use the same callback.
 w=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=magiclink`);
