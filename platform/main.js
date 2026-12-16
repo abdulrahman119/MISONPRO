@@ -14,7 +14,7 @@ Object.assign(translations, {
 Object.assign(translations, {
   languageTitle:['اللغة','Langue','Language'], chooseLanguage:['اختر لغتك','Choisissez votre langue','Choose your language'],
   languageDescription:['اختر اللغة التي تفضّل تصفح الموقع بها.','Choisissez la langue dans laquelle vous souhaitez parcourir le site.','Choose the language you prefer to browse the site in.'],
-  closeLanguage:['إغلاق','Fermer','Close']
+  closeLanguage:['إغلاق','Fermer','Close'], navigation:['التنقل الرئيسي','Navigation principale','Main navigation']
 });
 let lang = localStorage.getItem('mison:language') || 'ar';
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
@@ -36,6 +36,7 @@ function translate() {
   localStorage.setItem('mison:language',lang);
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-placeholder]').forEach(el => { el.placeholder = t(el.dataset.placeholder); });
+  document.querySelectorAll('[data-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.aria)); });
   options($('#search-type'), true); options($('#post-type'), false);
   $('#account-button').textContent = session ? t('myAccount') : t('signIn');
   $('#post-form [type=submit]').textContent = t(editingId ? 'saveChanges' : 'sendReview');

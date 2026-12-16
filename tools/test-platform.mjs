@@ -33,9 +33,13 @@ for (const language of ['ar','fr','en']) {
 }
 const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
 assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
-assert.ok(fs.existsSync('dist/platform/assets/djibouti-residence.webp'));
+assert.ok(fs.existsSync('dist/platform/assets/djibouti-editorial.webp'));
+assert.ok(w.document.querySelector('.hero-visual'));
+assert.equal(w.document.querySelector('nav').getAttribute('aria-label'),'Main navigation');
+assert.match(w.document.querySelector('.hero-visual').getAttribute('aria-label'), /AI-generated/);
 chooseLanguage(w,'fr');
 assert.equal(w.document.documentElement.dir,'ltr');
+assert.equal(w.document.querySelector('nav').getAttribute('aria-label'),'Navigation principale');
 assert.match(w.document.querySelector('#connection-notice').textContent,/base de données/);
 w.close();
 // Browsers without showModal use an accessible fallback sheet.
