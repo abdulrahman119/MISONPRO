@@ -90,8 +90,12 @@ const signupEnabled = env.MISON_ALLOW_SIGNUP === 'true';
 const passwordResetEnabled = env.MISON_ALLOW_PASSWORD_RESET === 'true';
 const googleEnabled = env.MISON_ALLOW_GOOGLE === 'true';
 const microsoftEnabled = env.MISON_ALLOW_MICROSOFT === 'true';
+// Experimental reporting remains hidden until its SQL and security review are complete.
+const reportsEnabled = env.MISON_ENABLE_REPORTS === 'true';
+const alertsEnabled = env.MISON_ENABLE_ALERTS === 'true';
+const engagementEnabled = env.MISON_ENABLE_ENGAGEMENT === 'true';
 if ((signupEnabled || passwordResetEnabled || googleEnabled || microsoftEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, microsoftEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');

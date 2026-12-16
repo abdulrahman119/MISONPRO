@@ -86,7 +86,10 @@ assert.equal(w.document.querySelector('.property-body h3').textContent,record.ti
 w.document.querySelector('[data-detail]').click();
 assert.equal(w.document.querySelector('#detail-dialog').open,true);
 assert.equal(w.document.querySelector('#detail-content img'),null);
+assert.equal(w.document.querySelector('[data-report]'),null,'reports are hidden without rollout');assert.equal(w.document.querySelector('#alert-search-controls').hidden,true,'alerts are hidden without rollout');
 assert.equal(w.document.querySelector('a[href^="tel:"]').getAttribute('href'),'tel:+25377123456');
+assert.match(w.document.querySelector('a[href^="https://wa.me/25377123456?"]').href,/wa\.me\/25377123456/,'direct WhatsApp uses the advertiser number');
+assert.ok(w.document.querySelector('a[href^="https://wa.me/?text="]'),'sharing remains distinct from direct contact');
 w.document.querySelector('[data-close="detail-dialog"]').click();
 w.document.querySelector('[data-fav]').click();
 assert.equal(w.document.querySelector('#auth-dialog').open,true,'favorites require authentication');
@@ -109,10 +112,13 @@ const jwtPart=Buffer.from(JSON.stringify({sub:user.id,role:'authenticated',exp:M
 const sessionResponse={access_token:`eyJhbGciOiJIUzI1NiJ9.${jwtPart}.signature`,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'refresh',user};
 let ownerRecord={...record,title:'My actual listing',status:'pending',owner_id:user.id};
 let failDelete=true; const calls=[];
-w=setup({url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:false},async (input,init={})=>{
+w=setup({url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:false,reportsEnabled:true,alertsEnabled:true,engagementEnabled:true},async (input,init={})=>{
  const url=String(input), method=init.method || 'GET'; calls.push({url,method,body:init.body});
  let result={}; let status=200;
- if(url.includes('/auth/v1/token')) result=sessionResponse;
+ if(url.includes('/rpc/report_property')||url.includes('/rpc/save_property_search')||url.includes('/rpc/remove_property_search')||url.includes('/rpc/record_property_engagement')) result=null;
+ else if(url.includes('/rpc/my_property_engagement')) result=[{property_id:record.id,views:2,contacts:1}];
+ else if(url.includes('/rpc/saved_property_alerts')) result=[{...record,title:'<script>bad</script>'}];
+ else if(url.includes('/auth/v1/token')) result=sessionResponse;
  else if(url.includes('/auth/v1/user')) result=user;
  else if(url.includes('/rest/v1/property_favorites')) result=[{property_id:record.id}];
  else if(url.includes('/rest/v1/properties')) {
@@ -125,12 +131,19 @@ w=setup({url:'https://example.supabase.co',key:'sb_publishable_example',signupEn
  return new Response(JSON.stringify(result),{status,headers:{'content-type':'application/json'}});
 }, `https://example.invalid/platform/#access_token=${sessionResponse.access_token}&refresh_token=refresh&expires_in=3600&token_type=bearer&type=magiclink`);
 await wait(()=>w.document.querySelector('#account-button').textContent.includes('حسابي'));
+w.document.querySelector('#search-city').value='Djibouti';w.document.querySelector('#save-search').click();await wait(()=>calls.some(call=>call.url.includes('/rpc/save_property_search')));await wait(()=>w.document.querySelector('#save-search-message').textContent.includes('حُفظ'));assert.equal(JSON.parse(calls.find(call=>call.url.includes('/rpc/save_property_search')).body).city_name,'Djibouti');
+
 w.document.querySelector('#favorites-button').click();
 await wait(()=>w.document.querySelector('#favorites-button').getAttribute('aria-pressed')==='true');
 await wait(()=>w.document.querySelector('[data-detail]'));
 assert.ok(calls.some(call=>call.url.includes('id=in.')), 'favorites use a database query');
+w.document.querySelector('[data-detail]').click();await wait(()=>calls.some(call=>call.url.includes('/rpc/record_property_engagement')&&JSON.parse(call.body).event_type==='view'));const direct=w.document.querySelector('#detail-content [data-engagement=contact]');direct.addEventListener('click',event=>event.preventDefault());direct.click();await wait(()=>calls.some(call=>call.url.includes('/rpc/record_property_engagement')&&JSON.parse(call.body).event_type==='contact'));w.document.querySelector('[data-report]').click();assert.equal(w.document.querySelector('#report-dialog').open,true);w.document.querySelector('#report-reason').value='fraud';w.document.querySelector('#report-form').dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>calls.some(call=>call.url.includes('/rpc/report_property')));await wait(()=>w.document.querySelector('#report-message').textContent.includes('تم إرسال'));assert.equal(JSON.parse(calls.find(call=>call.url.includes('/rpc/report_property')).body).reason,'fraud');w.document.querySelector('[data-close=report-dialog]').click();
+
 w.document.querySelector('#account-button').click();
 await wait(()=>w.document.querySelector('[data-edit]'));
+await wait(()=>w.document.querySelector('#my-listings').textContent.includes('مشاهدات مسجلة'));assert.match(w.document.querySelector('#my-listings').textContent,/نقرات تواصل مسجلة/);
+await wait(()=>w.document.querySelector('#alerts-list .my-listing'));assert.equal(w.document.querySelector('#alerts-list script'),null);assert.match(w.document.querySelector('#alerts-list a').getAttribute('href'),new RegExp(record.id));w.document.querySelector('#remove-search').click();await wait(()=>calls.some(call=>call.url.includes('/rpc/remove_property_search')));await wait(()=>w.document.querySelector('#alerts-message').textContent.includes('أُلغي'));
+
 assert.match(w.document.querySelector('#my-listings').textContent,/My actual listing/);
 w.document.querySelector('[data-edit]').click();
 assert.equal(w.document.querySelector('#post-dialog').open,true);

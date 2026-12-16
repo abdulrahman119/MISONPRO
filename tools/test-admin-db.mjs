@@ -19,6 +19,14 @@ try {
  for(const filename of ['20261215175824_property_foundation.sql','20261216215412_private_property_photo_access.sql','20261216215506_protect_property_photo_cleanup.sql','20261216220135_property_photo_submission_and_public_read.sql']) await db.exec(await fs.readFile(`supabase/migrations/${filename}`,'utf8'));
  await db.exec(await fs.readFile('supabase/admin_dashboard_setup.sql','utf8'));
  await db.exec(await fs.readFile('supabase/admin_photo_edit.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/property_reports_setup.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/saved_search_alerts_setup.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/property_engagement_setup.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/featured_drafts_setup.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/tests/featured_drafts.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/tests/property_engagement.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/tests/saved_search_alerts.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/tests/property_reports.sql','utf8'));
  for(const filename of ['property_rls.sql','owner_management_rls.sql','property_photo_rls.sql','admin_dashboard_rls.sql']) await db.exec(await fs.readFile(`supabase/tests/${filename}`,'utf8'));
  await db.exec(`do $$ declare owner_id uuid:=gen_random_uuid(); admin_id uuid:=gen_random_uuid(); admin2_id uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); p uuid; denied boolean; n int; begin
  insert into auth.users(id,email) values(owner_id,owner_id::text||'@example.invalid'),(admin_id,admin_id::text||'@example.invalid'),(admin2_id,admin2_id::text||'@example.invalid'),(outsider,outsider::text||'@example.invalid');

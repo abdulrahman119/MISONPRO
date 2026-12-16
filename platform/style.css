@@ -51,3 +51,5 @@ dialog{border-radius:8px;background:#fffdf9;color:#29342e}dialog input,dialog se
 .auth-status:not([hidden]){margin:0;padding:14px 5%;background:#e9ded0;color:#693c2d;font-size:13px;line-height:1.6}
 /* Form labels explicitly use display:block above; preserve the hidden attribute in recovery mode. */
 dialog form label[hidden]{display:none}
+
+.alert-search-controls{padding:0 25px 20px}.alert-search-controls p,#alerts-message{font-size:12px;line-height:1.7}.alert-search-controls button{font-size:12px}#account-alerts{border-top:1px solid #e4ebe4;padding:20px 0}#account-alerts>p{font-size:12px;line-height:1.8;color:#597468}#account-alerts a{font-size:12px;font-weight:700}
