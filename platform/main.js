@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Public browser configuration only; never place a service-role/secret key here.
 const config = window.MISON_CONFIG || {};
+const authReturnType = new URLSearchParams(location.hash.slice(1)).get('type');
 const client = config.url && config.key ? createClient(config.url, config.key) : null;
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,6 +13,13 @@ Object.assign(translations, {
   topline:['مساحات أجمل لحياة أفضل','De plus beaux espaces pour mieux vivre','Better spaces for better living'],navDiscover:['اكتشف','Découvrir','Discover'],howLink:['تعرّف علينا','En savoir plus','Get to know us'],illustrative:['صورة تصورية مولّدة بالذكاء الاصطناعي','Image conceptuelle générée par IA','AI-generated conceptual image'],searchTitle:['لنجد المكان المناسب لك','Trouvons le lieu qui vous ressemble','Let’s find your place'],searchSub:['ابحث حسب ما يهمك','Cherchez selon vos critères','Search by what matters to you'],promiseOne:['عقارات لمختلف احتياجاتك','Des biens pour vos besoins','Properties for your needs'],promiseTwo:['تواصل مباشر','Contact direct','Direct contact'],promiseThree:['مصممة لجيبوتي','Pensé pour Djibouti','Made for Djibouti'],reset:['مسح الفلاتر','Effacer les filtres','Clear filters'],sortLabel:['ترتيب النتائج','Trier les résultats','Sort results'],newest:['الأحدث أولاً','Plus récents','Newest first'],priceLow:['السعر: الأقل أولاً','Prix croissant','Price: low to high'],priceHigh:['السعر: الأعلى أولاً','Prix décroissant','Price: high to low'],emptyTitle:['المكان المناسب في انتظارك','Votre lieu vous attend','Your place is waiting'],loading:['جارٍ تحميل العقارات…','Chargement des annonces…','Loading properties…'],results:['إعلان معروض (بحد أقصى 100)','annonces affichées (100 maximum)','listings shown (100 maximum)'],categoriesKicker:['ابدأ من هنا','Commencez ici','Start here'],categoriesTitle:['مساحة لكل طموح.','Un espace pour chaque ambition.','A space for every ambition.'],categoriesCopy:['أيّاً كان ما تبحث عنه، اجعل رحلتك تبدأ بالاختيار المناسب.','Quel que soit votre projet, commencez par le bon choix.','Whatever you are looking for, begin with the right choice.'],viewAll:['عرض كل العقارات ↗','Voir tous les biens ↗','View all properties ↗'],categoryNote:['الصور للتوضيح وليست إعلانات عقارية.','Images illustratives, pas des annonces.','Illustrative images, not property listings.'],plumbing:['السباكة','Plomberie','Plumbing'],electricity:['الكهرباء','Électricité','Electrical'],interiors:['التصميم الداخلي','Décoration intérieure','Interior design'],cleaning:['التنظيف','Nettoyage','Cleaning'],ownerKicker:['لديك عقار؟','Vous avez un bien ?','Have a property?'],ownerTitle:['المكان المناسب لشخص آخر، يبدأ بك.','Le bon endroit pour quelqu’un commence avec vous.','Someone’s right place starts with you.'],ownerCopy:['أرسل تفاصيل عقارك للمراجعة، واتخذ خطوتك الأولى معنا.','Envoyez votre annonce pour vérification et commencez avec nous.','Submit your property for review and take the first step with us.'],footerCopy:['وجهتك للبحث عن مكان يستحق أن تسميه منزلاً.','Votre destination pour trouver un lieu où vous sentir chez vous.','Your destination for finding a place to call home.'],footerExplore:['استكشف','Explorer','Explore'],backTop:['العودة للأعلى ↑','Retour en haut ↑','Back to top ↑'],accountKicker:['مساحتك الخاصة','Votre espace','Your space'],myListings:['إعلاناتي','Mes annonces','My listings'],myAccount:['حسابي','Mon compte','My account'],myEmpty:['لم ترسل أي إعلانات بعد.','Vous n’avez pas encore envoyé d’annonce.','You haven’t submitted any listings yet.'],myError:['تعذر تحميل إعلاناتك. حاول مجدداً.','Impossible de charger vos annonces. Réessayez.','Could not load your listings. Please try again.'],pending:['بانتظار المراجعة','En attente de vérification','Pending review'],published:['منشور','Publié','Published'],rejected:['مرفوض','Refusé','Rejected'],edit:['تعديل','Modifier','Edit'],delete:['حذف','Supprimer','Delete'],deleteConfirm:['هل تريد حذف هذا الإعلان نهائياً؟','Supprimer définitivement cette annonce ?','Permanently delete this listing?'],deleteError:['تعذر حذف الإعلان. حاول مجدداً.','Impossible de supprimer l’annonce. Réessayez.','Could not delete the listing. Please try again.'],editTitle:['تعديل الإعلان','Modifier l’annonce','Edit listing'],saveChanges:['حفظ التعديلات ↗','Enregistrer ↗','Save changes ↗'],saved:['تم حفظ التعديلات. الإعلان ما زال بانتظار المراجعة.','Modifications enregistrées. L’annonce reste en attente.','Changes saved. The listing remains pending review.'],editOnlyPending:['يمكن تعديل الإعلانات التي تنتظر المراجعة فقط.','Seules les annonces en attente peuvent être modifiées.','Only pending listings can be edited.']
 });
 Object.assign(translations, {
+  magicCopy:['أدخل بريدك الإلكتروني وسنرسل إليك رابطاً آمناً لتسجيل الدخول أو إنشاء حساب، دون كلمة مرور.','Saisissez votre adresse e-mail pour recevoir un lien de connexion ou de création de compte, sans mot de passe.','Enter your email to receive a secure link to sign in or create an account, with no password.'],
+  sendMagicLink:['إرسال رابط الدخول','Envoyer le lien de connexion','Send sign-in link'],
+  magicHint:['افتح الرابط من بريدك لإكمال الدخول. قد تستغرق الرسالة بضع دقائق.','Ouvrez le lien reçu par e-mail pour continuer. Le message peut prendre quelques minutes.','Open the link in your email to continue. It may take a few minutes to arrive.'],
+  magicSending:['جارٍ إرسال الرابط…','Envoi du lien…','Sending your link…'],
+  magicSent:['إذا أمكن إرسال الرابط إلى هذا البريد، ستصلك رسالة لتسجيل الدخول. تحقق من صندوق البريد والرسائل غير المرغوب فيها.','Si cet e-mail peut recevoir le lien, un message de connexion vous sera envoyé. Vérifiez votre boîte de réception et les indésirables.','If a link can be sent to this address, check your inbox and spam folder for a sign-in email.'],
+  magicError:['تعذّر إرسال الرابط. يرجى المحاولة لاحقاً.','Impossible d’envoyer le lien. Réessayez plus tard.','Could not send the link. Please try again later.'],
+  magicDisabled:['الدخول بالبريد غير متاح في هذه النسخة حتى اكتمال إعداد البريد وروابط العودة.','La connexion par e-mail est indisponible tant que les e-mails et les redirections ne sont pas configurés.','Email sign-in is unavailable until email and redirects are configured.'],
   languageTitle:['اللغة','Langue','Language'], chooseLanguage:['اختر لغتك','Choisissez votre langue','Choose your language'],
   languageDescription:['اختر اللغة التي تفضّل تصفح الموقع بها.','Choisissez la langue dans laquelle vous souhaitez parcourir le site.','Choose the language you prefer to browse the site in.'],
   forgotPassword:['نسيت كلمة المرور؟','Mot de passe oublié ?','Forgot password?'], resetTitle:['استعادة كلمة المرور','Réinitialiser le mot de passe','Reset password'],
@@ -29,7 +37,7 @@ let lang = localStorage.getItem('mison:language') || 'ar';
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
 const t = key => translations[key]?.[['ar','fr','en'].indexOf(lang)] || key;
 const types = ['apartment','house','villa','land','building','shop','office','warehouse'];
-let recoveryMode = false;
+let recoveryMode = false, sendingMagicLink = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
 const pendingFavorites = new Set();
 function options(select, includeAll) {
@@ -52,10 +60,9 @@ function translate() {
   $('#post-form [type=submit]').textContent = t(editingId ? 'saveChanges' : 'sendReview');
   $('#post-dialog h2').textContent = t(editingId ? 'editTitle' : 'postTitle');
   if (session && $('#account-dialog').open) renderMyListings();
-  $('#signup').disabled = !config.signupEnabled || !config.authRedirectUrl;
-  $('#forgot-password').disabled = !config.passwordResetEnabled || !config.authRedirectUrl;
-  if ($('#signup').disabled && (!$('#auth-message').textContent || translations.signupDisabled.includes($('#auth-message').textContent))) $('#auth-message').textContent = t('signupDisabled');
-  $('#email-features-status').textContent = $('#forgot-password').disabled ? t('resetDisabled') : '';
+  const emailAvailable = Boolean(client && config.signupEnabled && config.authRedirectUrl);
+  $('#auth-form [type=submit]').disabled = !emailAvailable || sendingMagicLink;
+  if (!emailAvailable && (!$('#auth-message').textContent || translations.magicDisabled.includes($('#auth-message').textContent))) $('#auth-message').textContent = t('magicDisabled');
   $('#password-title').textContent = t(recoveryMode ? 'recoveryTitle' : 'changePassword');
   if (!client) { $('#connection-notice').hidden = false; $('#connection-notice').textContent = t('notConfigured'); }
   render();
@@ -189,34 +196,19 @@ $('#my-listings').addEventListener('click',async e=>{
   if(edit){ const p=myProperties.find(row=>row.id===edit.dataset.edit); if(!p || p.status!=='pending') return; editingId=p.id; const form=$('#post-form'); form.reset(); for(const name of ['title','description','property_type','transaction_type','price_djf','city','district','neighbourhood','area_sqm','bedrooms','bathrooms','contact_phone']) form.elements[name].value=p[name] ?? ''; $('#post-message').textContent=''; $('#account-dialog').close(); translate(); show('#post-dialog'); }
   if(del && window.confirm(t('deleteConfirm'))){ del.disabled=true; const {data,error}=await client.from('properties').delete().eq('id',del.dataset.delete).eq('owner_id',session.user.id).select('id').maybeSingle(); if(error || !data){ $('#account-message').textContent=t('deleteError'); del.disabled=false; return; } await loadMyListings(); await load(); }
 });
-async function auth(signup) {
-  if (signup && (!config.signupEnabled || !config.authRedirectUrl)) return;
-  const form=$('#auth-form'); if(!form.reportValidity()) return;
-  if (signup && (form.elements.password.value.length < 8 || form.elements.password.value.length > 72)) {$('#auth-message').textContent=t('newPassword'); return;}
-  const button=signup ? $('#signup') : form.querySelector('[type=submit]'); const msg=$('#auth-message'); button.disabled=true; msg.textContent=t('saving');
-  const values=Object.fromEntries(new FormData(form));
+async function sendMagicLink() {
+  if (!client || !config.signupEnabled || !config.authRedirectUrl || sendingMagicLink) return;
+  const form=$('#auth-form'), button=form.querySelector('[type=submit]'), msg=$('#auth-message');
+  if(!form.reportValidity()) return;
+  sendingMagicLink=true; button.disabled=true; msg.textContent=t('magicSending');
   try {
-    const result=signup ? await client.auth.signUp({email:values.email.trim(),password:values.password,options:{emailRedirectTo:config.authRedirectUrl}}) : await client.auth.signInWithPassword({email:values.email,password:values.password});
-    if(result.error) throw result.error;
-    if(signup && !result.data.session) { msg.textContent=t('confirmEmail'); form.elements.password.value=''; }
-    else { msg.textContent=''; form.reset(); $('#auth-dialog').close(); }
-  } catch { msg.textContent=t('authError'); } finally { button.disabled=signup && (!config.signupEnabled || !config.authRedirectUrl); }
+    const {error}=await client.auth.signInWithOtp({email:form.elements.email.value.trim(),options:{emailRedirectTo:config.authRedirectUrl,shouldCreateUser:true}});
+    if(error) throw error;
+    msg.textContent=t('magicSent');
+  } catch {msg.textContent=t('magicError');}
+  finally {sendingMagicLink=false; button.disabled=!client || !config.signupEnabled || !config.authRedirectUrl;}
 }
-$('#auth-dialog').addEventListener('close',()=>$('#auth-form').elements.password.value='');
-$('#auth-form').addEventListener('submit',e=>{e.preventDefault();if(client) auth(false);});
-$('#signup').addEventListener('click',()=>{if(client) auth(true);});
-$('#forgot-password').addEventListener('click',()=>{
-  if (!client || !config.passwordResetEnabled || !config.authRedirectUrl) return;
-  $('#reset-request-form').reset(); $('#reset-request-form').elements.email.value=$('#auth-form').elements.email.value;
-  $('#reset-message').textContent=''; $('#auth-dialog').close(); show('#reset-request-dialog');
-});
-$('#reset-request-form').addEventListener('submit',async e=>{
-  e.preventDefault(); if (!client || !config.passwordResetEnabled || !config.authRedirectUrl) return;
-  const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#reset-message');
-  if (!form.reportValidity()) return; button.disabled=true; msg.textContent=t('saving');
-  try { const {error}=await client.auth.resetPasswordForEmail(form.elements.email.value.trim(),{redirectTo:config.authRedirectUrl}); if(error) throw error; msg.textContent=t('resetSent'); }
-  catch {msg.textContent=t('resetError');} finally {button.disabled=false;}
-});
+$('#auth-form').addEventListener('submit',e=>{e.preventDefault();sendMagicLink();});
 function openPassword(recovery) {
   recoveryMode=recovery;
   const form=$('#password-form'); form.reset(); form.elements.current_password.required=!recovery;
@@ -268,6 +260,7 @@ if(client){
     try {if(session && sessionStorage.getItem('mison:passwordRecovery')===session.user.id) openPassword(true);} catch {}
   });
   client.auth.onAuthStateChange((event,newSession)=>{session=newSession; if(!session) {const wasFavorites=onlyFavorites; onlyFavorites=false; myProperties=[]; try {sessionStorage.removeItem('mison:passwordRecovery');} catch {} $('#favorites-button').setAttribute('aria-pressed','false'); if(wasFavorites) setTimeout(load,0);} translate();
+    if(event==='SIGNED_IN' && session && (authReturnType==='magiclink' || authReturnType==='signup')) authNotice(t('signedIn'));
     if(event==='PASSWORD_RECOVERY' && session) {try {sessionStorage.setItem('mison:passwordRecovery',session.user.id);} catch {} setTimeout(()=>openPassword(true),0);}
     setTimeout(loadFavorites,0);
   });

@@ -295,3 +295,4 @@ dialog input, dialog select, dialog textarea { border-color: #dbe7dc; border-rad
   .language-option { min-height: 70px; padding: 12px 16px; }
   .language-check { inset-block-start: 25px; }
 }
+.auth-hint { margin: 16px 0 0; color: #687b72; font-size: 12px; line-height: 1.8; }

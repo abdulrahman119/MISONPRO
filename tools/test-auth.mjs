@@ -12,7 +12,7 @@ const authSession={access_token:token,refresh_token:'test-refresh',token_type:'b
 const redirect='https://preview.example.invalid/platform/';
 const calls=[];
 const windows=[];
-let passwordUpdated=false, allowCurrentPassword=false, resetFails=false;
+let passwordUpdated=false, allowCurrentPassword=false, otpFails=false;
 function setup(url='https://preview.example.invalid/platform/', enabled=true){
  const console=new VirtualConsole();console.on('jsdomError',error=>{throw error;});
  const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:console}); const w=dom.window;
@@ -21,8 +21,7 @@ function setup(url='https://preview.example.invalid/platform/', enabled=true){
  w.HTMLElement.prototype.scrollIntoView=()=>{};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  w.fetch=async(input,init={})=>{const url=String(input),method=init.method||'GET';calls.push({url,method,body:init.body}); let status=200,result={};
-  if(url.includes('/auth/v1/signup')) result={user:{...user,identities:[]},session:null};
-  else if(url.includes('/auth/v1/recover')) {if(resetFails){status=429;result={message:'rate limit'};}}
+  if(url.includes('/auth/v1/otp')) {if(otpFails){status=429;result={message:'rate limit'};}}
   else if(url.includes('/auth/v1/token')) {if(allowCurrentPassword)result=authSession;else {status=400;result={message:'invalid credentials'};}}
   else if(url.includes('/auth/v1/user') && method==='PUT'){passwordUpdated=true;result=user;}
   else if(url.includes('/auth/v1/user')) result=user;
@@ -33,26 +32,37 @@ function setup(url='https://preview.example.invalid/platform/', enabled=true){
 }
 function submit(w,selector){w.document.querySelector(selector).dispatchEvent(new w.Event('submit',{cancelable:true}));}
 let w=setup(undefined,false);
-assert.equal(w.document.querySelector('#signup').disabled,true);
-assert.equal(w.document.querySelector('#forgot-password').disabled,true);
+assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true);
+assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
+assert.equal(w.document.querySelector('#signup'),null);
+assert.equal(w.document.querySelector('#forgot-password'),null);
+w.document.querySelector('#auth-form [name=email]').value=user.email;submit(w,'#auth-form');
+await new Promise(r=>setTimeout(r,30));
+assert.equal(calls.some(c=>c.url.includes('/auth/v1/otp')),false,'disabled email login cannot send requests');
 
 w=setup();
 w.document.querySelector('#account-button').click();
-let form=w.document.querySelector('#auth-form');form.elements.email.value=user.email;form.elements.password.value='valid-passphrase';
-w.document.querySelector('#signup').click();
-await wait(()=>calls.some(c=>c.url.includes('/auth/v1/signup')));
-await wait(()=>w.document.querySelector('#auth-message').textContent.includes('بريدك'));
-assert.equal(new URL(calls.find(c=>c.url.includes('/auth/v1/signup')).url).searchParams.get('redirect_to'),redirect);
-assert.equal(form.elements.password.value,'');
-w.document.querySelector('#forgot-password').click();
-assert.equal(w.document.querySelector('#reset-request-dialog').open,true);
-submit(w,'#reset-request-form');
-await wait(()=>w.document.querySelector('#reset-message').textContent.includes('إذا كان'));
-assert.equal(new URL(calls.find(c=>c.url.includes('/auth/v1/recover')).url).searchParams.get('redirect_to'),redirect);
-resetFails=true;submit(w,'#reset-request-form');await wait(()=>w.document.querySelector('#reset-message').textContent.includes('تعذر'));resetFails=false;
-w.document.querySelector('[data-close="reset-request-dialog"]').click();
-w.document.querySelector('#account-button').click();form=w.document.querySelector('#auth-form');form.elements.email.value=user.email;form.elements.password.value='valid-passphrase';allowCurrentPassword=true;submit(w,'#auth-form');
+let form=w.document.querySelector('#auth-form');form.elements.email.value=user.email;
+submit(w,'#auth-form'); submit(w,'#auth-form');
+await wait(()=>w.document.querySelector('#auth-message').textContent.includes('إذا أمكن'));
+assert.equal(calls.filter(c=>c.url.includes('/auth/v1/otp')).length,1,'duplicate requests are blocked while sending');
+const otp=calls.find(c=>c.url.includes('/auth/v1/otp'));
+assert.ok(otp,'magic link endpoint must be used');
+assert.equal(new URL(otp.url).searchParams.get('redirect_to'),redirect);
+const body=JSON.parse(otp.body);
+assert.equal(body.email,user.email);assert.equal(body.create_user,true);
+assert.equal(Object.hasOwn(body,'password'),false);
+assert.equal(w.document.querySelector('#auth-dialog').open,true,'requesting a link does not authenticate the user');
+assert.equal(calls.some(c=>c.url.includes('/auth/v1/token')),false,'no password token is sent for login');
+otpFails=true;submit(w,'#auth-form');await wait(()=>w.document.querySelector('#auth-message').textContent.includes('تعذّر'));otpFails=false;
+
+// The browser returns with a magic-link session; existing and new users use the same callback.
+w=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=magiclink`);
 await wait(()=>w.document.querySelector('#account-button').textContent.includes('حسابي'));
+assert.match(w.document.querySelector('#auth-status').textContent,/تم تسجيل الدخول/);
+const newlyConfirmed=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=signup`);
+await wait(()=>newlyConfirmed.document.querySelector('#account-button').textContent.includes('حسابي'));
+assert.match(newlyConfirmed.document.querySelector('#auth-status').textContent,/تم تسجيل الدخول/);
 w.document.querySelector('#account-button').click();w.document.querySelector('#change-password').click();
 let passwordForm=w.document.querySelector('#password-form');passwordForm.elements.current_password.value='incorrect';passwordForm.elements.new_password.value='new-passphrase';passwordForm.elements.confirm_password.value='different';
 submit(w,'#password-form');assert.match(w.document.querySelector('#password-message').textContent,/غير متطابقتين/);assert.equal(passwordUpdated,false);

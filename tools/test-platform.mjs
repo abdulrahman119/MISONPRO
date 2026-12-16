@@ -5,9 +5,9 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 const html = fs.readFileSync('dist/platform/index.html','utf8');
 const app = fs.readFileSync('dist/platform/app.js','utf8');
 const wait = async (check) => { for (let i=0;i<100;i++) { if(check()) return; await new Promise(r=>setTimeout(r,10)); } throw new Error('timed out'); };
-function setup(config, fetchFn) {
+function setup(config, fetchFn, url='https://example.invalid/platform/') {
   const virtualConsole=new VirtualConsole(); virtualConsole.on('jsdomError', error => { throw error; });
-  const dom = new JSDOM(html,{url:'https://example.invalid/platform/',runScripts:'outside-only',virtualConsole});
+  const dom = new JSDOM(html,{url,runScripts:'outside-only',virtualConsole});
   const w = dom.window;
   w.MISON_CONFIG=config; w.fetch=fetchFn; w.Headers=Headers; w.Request=Request; w.Response=Response; w.TextEncoder=TextEncoder; w.TextDecoder=TextDecoder;
   w.HTMLElement.prototype.scrollIntoView=function(){};
@@ -31,7 +31,8 @@ function chooseLanguage(w, code) {
 }
 let w=setup({},()=>{throw new Error('unexpected request');});
 assert.equal(w.document.querySelector('#connection-notice').hidden,false);
-assert.equal(w.document.querySelector('#signup').disabled,true);
+assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true);
+assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
 for (const language of ['ar','fr','en']) {
   chooseLanguage(w,language);
   for (const el of w.document.querySelectorAll('[data-t]')) assert.notEqual(el.textContent,el.dataset.t,`missing ${language} translation: ${el.dataset.t}`);
@@ -123,11 +124,7 @@ w=setup({url:'https://example.supabase.co',key:'sb_publishable_example',signupEn
    else result=[];
  }
  return new Response(JSON.stringify(result),{status,headers:{'content-type':'application/json'}});
-});
-w.document.querySelector('#account-button').click();
-w.document.querySelector('#auth-form [name=email]').value=user.email;
-w.document.querySelector('#auth-form [name=password]').value='test-password';
-w.document.querySelector('#auth-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+}, `https://example.invalid/platform/#access_token=${sessionResponse.access_token}&refresh_token=refresh&expires_in=3600&token_type=bearer&type=magiclink`);
 await wait(()=>w.document.querySelector('#account-button').textContent.includes('حسابي'));
 w.document.querySelector('#favorites-button').click();
 await wait(()=>w.document.querySelector('#favorites-button').getAttribute('aria-pressed')==='true');
