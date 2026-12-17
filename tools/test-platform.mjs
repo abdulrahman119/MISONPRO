@@ -33,6 +33,8 @@ let w=setup({},()=>{throw new Error('unexpected request');});
 assert.equal(w.document.querySelector('#connection-notice').hidden,false);
 assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true);
 assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
+assert.equal(w.document.querySelectorAll('#language-dialog .language-option').length,3,'language chooser offers all three languages');
+for(const option of w.document.querySelectorAll('#language-dialog .language-option')) {assert.equal(option.querySelector('.language-option-code').getAttribute('aria-hidden'),'true');assert.ok(option.querySelector('.language-option-name'));assert.ok(option.querySelector('.language-selection'));}
 for (const language of ['ar','fr','en']) {
   chooseLanguage(w,language);
   for (const el of w.document.querySelectorAll('[data-t]')) assert.notEqual(el.textContent,el.dataset.t,`missing ${language} translation: ${el.dataset.t}`);
