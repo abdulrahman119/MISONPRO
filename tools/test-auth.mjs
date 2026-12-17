@@ -46,7 +46,9 @@ function submit(w,selector){w.document.querySelector(selector).dispatchEvent(new
 let w=setup(undefined,false);
 assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true);
 assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
-assert.equal(w.document.querySelector('.social-signins').hidden,true,'email link is the only visible sign-in path');
+assert.equal(w.document.querySelector('.social-signins').hidden,false,'Google sign-in is visible');
+assert.equal(w.document.querySelector('#google-status').hidden,false,'unconfigured Google shows an explanation');
+assert.equal(w.document.querySelector('.email-alternative').open,false,'email is an optional fallback');
 assert.equal(w.document.querySelector('#change-password').hidden,true,'password management is not shown in the simplified account');
 assert.ok(w.document.querySelector('#auth-form input[type=email]'));
 assert.equal(w.document.querySelector('#signup'),null);
@@ -76,6 +78,7 @@ otpFails=true;submit(w,'#auth-form');await wait(()=>w.document.querySelector('#a
 // OAuth uses the real SDK's authorize URL builder; no external login is performed.
 const social=setup(undefined,true,true);
 assert.equal(social.document.querySelector('#google-signin').disabled,false);
+assert.equal(social.document.querySelector('.social-signins').hidden,false);
 assert.equal(social.document.querySelector('#google-status').hidden,true);
 social.oauthDelay=true;
 social.document.querySelector('#google-signin').click();social.document.querySelector('#microsoft-signin').click();

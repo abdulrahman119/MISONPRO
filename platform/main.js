@@ -56,6 +56,8 @@ Object.assign(translations, {
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول بسهولة','Connectez-vous simplement','Sign in easily'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
+  googleIntro:['تابع باستخدام حساب Google للدخول دون كلمة سر أو رابط بريد.','Connectez-vous avec Google, sans mot de passe ni lien par e-mail.','Continue with Google without a password or email link.'],
+  emailAlternative:['خيار آخر: رابط البريد الإلكتروني','Autre option : lien par e-mail','Another option: email link'],
   googleSignIn:['المتابعة باستخدام Google','Continuer avec Google','Continue with Google'],
   microsoftSignIn:['المتابعة باستخدام Microsoft','Continuer avec Microsoft','Continue with Microsoft'],
   providerUnavailable:['غير متاح حالياً حتى اكتمال الإعداد','Indisponible pendant la configuration','Unavailable until setup is complete'],
