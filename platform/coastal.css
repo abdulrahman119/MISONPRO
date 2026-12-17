@@ -56,3 +56,5 @@ dialog{border-radius:18px}.detail-actions button{white-space:normal}#copy-link-m
 }
 @media(max-width:360px){.hero h1{font-size:38px}.mobile-dock small{font-size:9px}.language-button #language-label{display:none}.hero-visual{min-height:235px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+.services-link{margin-top:23px}.service-section .services-intro .services-link{display:inline-flex}

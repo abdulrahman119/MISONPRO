@@ -12,6 +12,7 @@ const translations = {
 };
 Object.assign(translations, {
   whatsappOwner:['تواصل مع المعلن عبر واتساب','Contacter l’annonceur sur WhatsApp','Message the advertiser on WhatsApp'],
+  servicesBrowse:['اكتشف الخدمات ↗','Découvrir les services ↗','Explore services ↗'],servicesLiveCopy:['تصفح الخدمات المنزلية وتواصل مع مقدميها مباشرة.','Découvrez les services et contactez directement les prestataires.','Browse home services and contact providers directly.'],
   mobileNavigation:['التنقل السريع','Navigation rapide','Quick navigation'],mobileHome:['الرئيسية','Accueil','Home'],mobileSearch:['بحث','Recherche','Search'],mobilePost:['أضف عقاراً','Publier','List'],mobileAccount:['حسابي','Mon compte','Account'],
   copyLink:['نسخ رابط الإعلان','Copier le lien','Copy listing link'],linkCopied:['تم نسخ الرابط.','Lien copié.','Link copied.'],copyUnavailable:['تعذر النسخ؛ يمكنك نسخ الرابط التالي:','Copie impossible ; copiez ce lien :','Could not copy; copy this link:'],
 
@@ -122,6 +123,8 @@ function translate() {
   localStorage.setItem('mison:language',lang);
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-placeholder]').forEach(el => { el.placeholder = t(el.dataset.placeholder); });
+  if(config.servicesEnabled) $('#services-copy').textContent=t('servicesLiveCopy');
+  document.querySelectorAll('[data-service-coming]').forEach(el=>{el.hidden=Boolean(config.servicesEnabled);});
   document.querySelectorAll('[data-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.aria)); });
   options($('#search-type'), true); options($('#post-type'), false);
   $('#account-button').textContent = session ? t('myAccount') : t('signIn');

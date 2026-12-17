@@ -23,6 +23,9 @@ try {
  await db.exec(await fs.readFile('supabase/saved_search_alerts_setup.sql','utf8'));
  await db.exec(await fs.readFile('supabase/property_engagement_setup.sql','utf8'));
  await db.exec(await fs.readFile('supabase/featured_drafts_setup.sql','utf8'));
+ await db.exec("insert into storage.buckets values ('service-photos',false,5242880,array['image/jpeg','image/png','image/webp'])");
+ await db.exec(await fs.readFile('supabase/home_services_setup.sql','utf8'));
+ await db.exec(await fs.readFile('supabase/tests/home_services.sql','utf8'));
  await db.exec(await fs.readFile('supabase/tests/featured_drafts.sql','utf8'));
  await db.exec(await fs.readFile('supabase/tests/property_engagement.sql','utf8'));
  await db.exec(await fs.readFile('supabase/tests/saved_search_alerts.sql','utf8'));

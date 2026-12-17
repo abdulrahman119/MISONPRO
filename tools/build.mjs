@@ -70,6 +70,10 @@ const dashboardOut=path.join(adminOut,'dashboard');
 fs.mkdirSync(dashboardOut,{recursive:true});
 for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin','dashboard',file),path.join(dashboardOut,file));
 await build({entryPoints:[path.join(ROOT,'platform','admin','dashboard','main.js')],outfile:path.join(dashboardOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
+const servicesOut=path.join(platformOut,'services');
+fs.mkdirSync(servicesOut,{recursive:true});
+for(const file of ['index.html','services.css']) fs.copyFileSync(path.join(ROOT,'platform','services',file),path.join(servicesOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','services','main.js')],outfile:path.join(servicesOut,'services.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
 // Only browser-safe keys are permitted: a publishable key or a legacy JWT with role anon.
@@ -94,8 +98,9 @@ const microsoftEnabled = env.MISON_ALLOW_MICROSOFT === 'true';
 const reportsEnabled = env.MISON_ENABLE_REPORTS === 'true';
 const alertsEnabled = env.MISON_ENABLE_ALERTS === 'true';
 const engagementEnabled = env.MISON_ENABLE_ENGAGEMENT === 'true';
+const servicesEnabled = env.MISON_ENABLE_SERVICES === 'true';
 if ((signupEnabled || passwordResetEnabled || googleEnabled || microsoftEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
