@@ -46,6 +46,9 @@ function submit(w,selector){w.document.querySelector(selector).dispatchEvent(new
 let w=setup(undefined,false);
 assert.equal(w.document.querySelector('#auth-form [type=submit]').disabled,true);
 assert.equal(w.document.querySelector('#auth-form input[type=password]'),null);
+assert.equal(w.document.querySelector('.social-signins').hidden,true,'email link is the only visible sign-in path');
+assert.equal(w.document.querySelector('#change-password').hidden,true,'password management is not shown in the simplified account');
+assert.ok(w.document.querySelector('#auth-form input[type=email]'));
 assert.equal(w.document.querySelector('#signup'),null);
 assert.equal(w.document.querySelector('#forgot-password'),null);
 assert.equal(w.document.querySelector('#google-signin').disabled,true);
