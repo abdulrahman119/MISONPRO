@@ -1,0 +1,26 @@
+-- Synthetic users and records; rollback. PGlite is not a real Storage/API test.
+begin;
+do $$ declare owner_id uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); admin_id uuid:=gen_random_uuid(); sid uuid; n int; denied boolean; begin
+ insert into auth.users(id,email) values(owner_id,'service-owner@example.invalid'),(outsider,'service-other@example.invalid'),(admin_id,'service-admin@example.invalid');
+ insert into mison_private.administrators(user_id) values(admin_id);
+ perform set_config('role','authenticated',true);perform set_config('request.jwt.claim.sub',owner_id::text,true);
+ sid:=public.submit_home_service('{"title":"Service test","description":"This is a sufficiently long test description","category":"plumbing","area":"Djibouti","price_djf":500,"provider_name":"Test Provider","experience_years":3,"contact_phone":"+25377123456"}'::jsonb);
+ insert into storage.objects(bucket_id,name) values('service-photos',sid::text||'/1');
+ perform set_config('request.jwt.claim.sub',outsider::text,true);select count(*) into n from public.home_services where id=sid;if n<>0 then raise exception 'outsider reads pending service';end if;
+ denied:=false;begin perform public.admin_moderate_service(sid,'published',null);exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'non-admin approved';end if;
+ denied:=false;begin perform public.admin_update_service(sid,'{"title":"Intrusion"}'::jsonb);exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'non-admin edited';end if;
+ denied:=false;begin update public.home_services set title='Intrusion' where id=sid;exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'direct update permitted';end if;
+ denied:=false;begin insert into storage.objects(bucket_id,name) values('service-photos',sid::text||'/2');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'non-owner uploads';end if;
+ perform set_config('role','anon',true);perform set_config('request.jwt.claim.sub','',true);select count(*) into n from storage.objects where bucket_id='service-photos' and name=sid::text||'/1';if n<>0 then raise exception 'visitor sees pending photo';end if;select count(*) into n from public.home_service_photo_paths(array[sid]);if n<>0 then raise exception 'visitor reads pending photo path';end if;
+ perform set_config('role','authenticated',true);perform set_config('request.jwt.claim.sub',admin_id::text,true);denied:=false;begin perform public.admin_moderate_service(sid,'published',null);exception when raise_exception then denied:=true;end;if not denied then raise exception 'approved during upload';end if;
+ perform set_config('request.jwt.claim.sub',owner_id::text,true);perform public.finish_home_service_photos(sid);
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);perform public.admin_update_service(sid,'{"area":"Centre"}');perform public.admin_moderate_service(sid,'published',null);
+ perform set_config('role','anon',true);perform set_config('request.jwt.claim.sub','',true);select count(*) into n from storage.objects where bucket_id='service-photos' and name=sid::text||'/1';if n<>1 then raise exception 'visitor cannot see published photo';end if;
+ select count(*) into n from public.home_service_photo_paths(array[sid]);if n<>1 then raise exception 'public path missing';end if;
+ perform set_config('role','authenticated',true);perform set_config('request.jwt.claim.sub',owner_id::text,true);delete from storage.objects where bucket_id='service-photos' and name=sid::text||'/1';get diagnostics n=row_count;if n<>0 then raise exception 'owner deleted published photo';end if;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);delete from storage.objects where bucket_id='service-photos' and name=sid::text||'/1';get diagnostics n=row_count;if n<>0 then raise exception 'admin deleted published photo without blocking';end if;denied:=false;begin perform public.admin_moderate_service(sid,'blocked',null);exception when raise_exception then denied:=true;end;if not denied then raise exception 'empty block reason accepted';end if;
+ perform public.admin_set_suspension(owner_id,true,'test');perform set_config('request.jwt.claim.sub',owner_id::text,true);denied:=false;begin perform public.submit_home_service('{}'::jsonb);exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'suspended user can submit';end if;perform set_config('request.jwt.claim.sub',admin_id::text,true);perform public.admin_moderate_service(sid,'blocked','test');perform public.admin_prepare_service_delete(sid);denied:=false;begin perform public.admin_moderate_service(sid,'published',null);exception when raise_exception then denied:=true;end;if not denied then raise exception 'deleting service republished';end if;denied:=false;begin perform public.admin_delete_service(sid);exception when raise_exception then denied:=true;end;if not denied then raise exception 'service deleted with photo';end if;
+ delete from storage.objects where bucket_id='service-photos' and name=sid::text||'/1';perform public.admin_delete_service(sid);
+ perform set_config('role','postgres',true);
+end $$;
+rollback;

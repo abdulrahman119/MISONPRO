@@ -57,9 +57,23 @@ for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 /* New platform remains separate from the existing homepage until launch review. */
 const platformOut = path.join(OUT, 'platform');
 fs.mkdirSync(platformOut, { recursive: true });
-for (const f of ['index.html', 'style.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
+for (const f of ['index.html', 'style.css', 'redesign.css', 'coastal.css', 'atelier.css', 'reference-design.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
 fs.cpSync(path.join(ROOT, 'platform', 'assets'), path.join(platformOut, 'assets'), { recursive: true });
+fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'leaflet.css'), path.join(platformOut, 'leaflet.css'));
+fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'images'), path.join(platformOut, 'images'), {recursive:true});
 await build({ entryPoints: [path.join(ROOT, 'platform', 'main.js')], outfile: path.join(platformOut, 'app.js'), bundle: true, minify: true, platform: 'browser', target: ['es2020'] });
+const adminOut=path.join(platformOut,'admin');
+fs.mkdirSync(adminOut,{recursive:true});
+for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin',file),path.join(adminOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','admin','main.js')],outfile:path.join(adminOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
+const dashboardOut=path.join(adminOut,'dashboard');
+fs.mkdirSync(dashboardOut,{recursive:true});
+for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'platform','admin','dashboard',file),path.join(dashboardOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','admin','dashboard','main.js')],outfile:path.join(dashboardOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
+const servicesOut=path.join(platformOut,'services');
+fs.mkdirSync(servicesOut,{recursive:true});
+for(const file of ['index.html','services.css']) fs.copyFileSync(path.join(ROOT,'platform','services',file),path.join(servicesOut,file));
+await build({entryPoints:[path.join(ROOT,'platform','services','main.js')],outfile:path.join(servicesOut,'services.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
 // Only browser-safe keys are permitted: a publishable key or a legacy JWT with role anon.
@@ -70,7 +84,26 @@ if (supabaseKey.startsWith('eyJ')) {
 if ((supabaseUrl || supabaseKey) && (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl) || !keyIsPublic)) {
   throw new Error('Platform requires a valid Supabase URL and an anon or publishable key; never use a secret key.');
 }
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled: env.MISON_ALLOW_SIGNUP === 'true' }).replace(/</g, '\\u003c') + ';\n');
+const authRedirectUrl = String(env.MISON_AUTH_REDIRECT_URL || '').trim();
+if (authRedirectUrl) {
+  let redirect;
+  try { redirect = new URL(authRedirectUrl); } catch { throw new Error('MISON_AUTH_REDIRECT_URL must be an absolute HTTPS URL.'); }
+  if (redirect.protocol !== 'https:' || redirect.username || redirect.password || redirect.search || redirect.hash || !redirect.pathname.endsWith('/platform/')) throw new Error('MISON_AUTH_REDIRECT_URL must be an HTTPS platform URL without credentials, query, or fragment.');
+}
+const signupEnabled = env.MISON_ALLOW_SIGNUP === 'true';
+const passwordResetEnabled = env.MISON_ALLOW_PASSWORD_RESET === 'true';
+const googleEnabled = env.MISON_ALLOW_GOOGLE === 'true';
+const facebookEnabled = env.MISON_ALLOW_FACEBOOK === 'true';
+const microsoftEnabled = env.MISON_ALLOW_MICROSOFT === 'true';
+// Experimental reporting remains hidden until its SQL and security review are complete.
+const reportsEnabled = env.MISON_ENABLE_REPORTS === 'true';
+const alertsEnabled = env.MISON_ENABLE_ALERTS === 'true';
+const engagementEnabled = env.MISON_ENABLE_ENGAGEMENT === 'true';
+const servicesEnabled = env.MISON_ENABLE_SERVICES === 'true';
+// Anonymous posting is intentionally opt-in until abuse protections and the provider are configured.
+const guestPostingEnabled = env.MISON_ENABLE_GUEST_POSTING === 'true';
+if ((signupEnabled || passwordResetEnabled || googleEnabled || facebookEnabled || microsoftEnabled || guestPostingEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
