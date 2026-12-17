@@ -49,6 +49,9 @@ const ids=[...w.document.querySelectorAll('[id]')].map(el=>el.id);
 assert.equal(new Set(ids).size, ids.length, 'duplicate HTML ids');
 assert.ok(fs.existsSync('dist/platform/assets/red-sea-home.webp'));
 assert.ok(fs.existsSync('dist/platform/redesign.css'));
+assert.ok(fs.existsSync('dist/platform/coastal.css'));
+assert.ok(fs.existsSync('dist/platform/assets/coastal-horizon.webp'));
+assert.equal(w.document.querySelectorAll('.mobile-dock a, .mobile-dock button').length,5);
 assert.ok(w.document.querySelector('.hero-visual'));
 assert.equal(w.document.querySelector('nav').getAttribute('aria-label'),'Main navigation');
 assert.equal(w.document.querySelector('.search-wrap').getAttribute('aria-label'), 'Let’s find your place');
@@ -88,11 +91,18 @@ assert.equal(w.document.querySelector('#detail-dialog').open,true);
 assert.equal(w.document.querySelector('#detail-content img'),null);
 assert.equal(w.document.querySelector('[data-report]'),null,'reports are hidden without rollout');assert.equal(w.document.querySelector('#alert-search-controls').hidden,true,'alerts are hidden without rollout');
 assert.equal(w.document.querySelector('a[href^="tel:"]').getAttribute('href'),'tel:+25377123456');
+let copied='';Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied=value;}}});w.document.querySelector('[data-copy-link]').click();await wait(()=>copied);assert.equal(copied,`https://example.invalid/platform/?property=${record.id}`);await wait(()=>w.document.querySelector('#copy-link-message').textContent);assert.match(w.document.querySelector('#copy-link-message').textContent,/نسخ/);
+Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied');}}});w.document.querySelector('[data-copy-link]').click();await wait(()=>w.document.querySelector('#copy-link-message').textContent.includes('تعذر'));assert.ok(w.document.querySelector('#copy-link-message').textContent.includes(record.id),'copy failure exposes a manual link');
+
 assert.match(w.document.querySelector('a[href^="https://wa.me/25377123456?"]').href,/wa\.me\/25377123456/,'direct WhatsApp uses the advertiser number');
 assert.ok(w.document.querySelector('a[href^="https://wa.me/?text="]'),'sharing remains distinct from direct contact');
 w.document.querySelector('[data-close="detail-dialog"]').click();
 w.document.querySelector('[data-fav]').click();
 assert.equal(w.document.querySelector('#auth-dialog').open,true,'favorites require authentication');
+w.document.querySelector('[data-close=auth-dialog]').click();w.document.querySelector('#mobile-post').click();assert.equal(w.document.querySelector('#auth-dialog').open,true,'mobile post follows the same sign-in gate');
+
+w.document.querySelector('[data-quick-deal=rent]').click();assert.equal(w.document.querySelector('#search-transaction').value,'rent');assert.equal(w.document.querySelector('[data-quick-deal=rent]').getAttribute('aria-pressed'),'true');await wait(()=>requests.some(url=>url.includes('transaction_type=eq.rent')));
+w.document.querySelector('#search-transaction').value='sale';w.document.querySelector('#search-transaction').dispatchEvent(new w.Event('change'));assert.equal(w.document.querySelector('[data-quick-deal=sale]').getAttribute('aria-pressed'),'true');
 w.document.querySelector('#search-city').value='Djibouti';
 w.document.querySelector('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
 await wait(()=>requests.some(url=>url.includes('city=ilike')));
@@ -102,9 +112,11 @@ w.document.querySelector('[data-category="villa"]').click();
 await wait(()=>requests.some(url=>url.includes('property_type=eq.villa')));
 assert.equal(w.document.querySelector('#search-city').value,'');
 w.document.querySelector('#reset-search').click(); await wait(()=>requests.filter(url=>url.includes('/rest/v1/properties')).length>=5);
+assert.equal(w.document.querySelector('[data-quick-deal=""]').getAttribute('aria-pressed'),'true');
 chooseLanguage(w,'en');
 assert.equal(w.document.documentElement.dir,'ltr');
 assert.match(w.document.querySelector('#auth-message').textContent,/unavailable/);
+await new Promise(resolve=>setTimeout(resolve,50)); // allow simulated filter requests to settle
 w.close();
 // Exercise authenticated owner actions against a simulated API, including failure-safe deletion.
 const user={id:'3026d4d5-ad98-411e-a144-0c4bd109729f',email:'owner@example.invalid',aud:'authenticated',role:'authenticated'};

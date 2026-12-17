@@ -12,6 +12,9 @@ const translations = {
 };
 Object.assign(translations, {
   whatsappOwner:['تواصل مع المعلن عبر واتساب','Contacter l’annonceur sur WhatsApp','Message the advertiser on WhatsApp'],
+  mobileNavigation:['التنقل السريع','Navigation rapide','Quick navigation'],mobileHome:['الرئيسية','Accueil','Home'],mobileSearch:['بحث','Recherche','Search'],mobilePost:['أضف عقاراً','Publier','List'],mobileAccount:['حسابي','Mon compte','Account'],
+  copyLink:['نسخ رابط الإعلان','Copier le lien','Copy listing link'],linkCopied:['تم نسخ الرابط.','Lien copié.','Link copied.'],copyUnavailable:['تعذر النسخ؛ يمكنك نسخ الرابط التالي:','Copie impossible ; copiez ce lien :','Could not copy; copy this link:'],
+
   reportTitle:['الإبلاغ عن الإعلان','Signaler cette annonce','Report this listing'],
   reportExplanation:['اختر سبب البلاغ، وستراجعه الإدارة. يمكنك الإبلاغ مرة واحدة عن الإعلان.','Choisissez un motif pour l’équipe de modération. Un seul signalement par annonce.','Choose a reason for moderation. You may report each listing once.'],
   reportReason:['سبب البلاغ','Motif','Reason'],reportChoose:['اختر السبب','Choisir un motif','Choose a reason'],
@@ -203,7 +206,7 @@ async function detail(id, property) {
   const lat=Number(p.latitude), lng=Number(p.longitude);
   const hasLocation=p.latitude != null && p.longitude != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180;
   const mapLink=hasLocation ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}` : '';
-  $('#detail-content').innerHTML = `${p.photos?.length ? `<div class="detail-gallery">${p.photos.map(url=>`<img src="${escapeHtml(url)}" alt="" loading="lazy">`).join('')}</div>` : ''}<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${hasLocation ? `<a class="outline-button" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewMap'))} ↗</a>` : ''}${validPhone ? `<a class="button button-dark" data-engagement="contact" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}${whatsappOwner ? `<a class="outline-button" data-engagement="contact" href="${escapeHtml(whatsappOwner)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('whatsappOwner'))}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a>${config.reportsEnabled ? `<button type="button" class="outline-button" data-report="${escapeHtml(p.id)}">${escapeHtml(t('reportTitle'))}</button>` : ''}</div>`;
+  $('#detail-content').innerHTML = `${p.photos?.length ? `<div class="detail-gallery">${p.photos.map(url=>`<img src="${escapeHtml(url)}" alt="" loading="lazy">`).join('')}</div>` : ''}<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${hasLocation ? `<a class="outline-button" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewMap'))} ↗</a>` : ''}${validPhone ? `<a class="button button-dark" data-engagement="contact" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}${whatsappOwner ? `<a class="outline-button" data-engagement="contact" href="${escapeHtml(whatsappOwner)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('whatsappOwner'))}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a><button type="button" class="outline-button" data-copy-link>${escapeHtml(t('copyLink'))}</button>${config.reportsEnabled ? `<button type="button" class="outline-button" data-report="${escapeHtml(p.id)}">${escapeHtml(t('reportTitle'))}</button>` : ''}</div><p id="copy-link-message" role="status" aria-live="polite"></p>`;
   show('#detail-dialog');
   trackEngagement(p.id,'view');
 }
@@ -214,6 +217,12 @@ function trackEngagement(id,eventType){
 }
 $('#detail-content').addEventListener('click',e=>{const a=e.target.closest('[data-engagement]');if(a&&currentDetailId)trackEngagement(currentDetailId,'contact');});
 let currentDetailId=null;
+$('#detail-content').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-copy-link]');if(!button||!currentDetailId)return;
+ const propertyId=currentDetailId,message=$('#copy-link-message');const url=new URL(location.pathname,location.origin);url.searchParams.set('property',propertyId);
+ try{if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(url.href);if(message.isConnected&&currentDetailId===propertyId)message.textContent=t('linkCopied');}
+ catch{if(message.isConnected&&currentDetailId===propertyId)message.textContent=`${t('copyUnavailable')} ${url.href}`;}
+});
 let reportingProperty=null, reportingBusy=false;
 $('#detail-content').addEventListener('click',e=>{
  const button=e.target.closest('[data-report]');if(!button||!config.reportsEnabled)return;
@@ -265,13 +274,19 @@ languageDialog.addEventListener('keydown',e=>{
   if ((e.shiftKey && current<=0) || (!e.shiftKey && current===controls.length-1)) {e.preventDefault();controls[e.shiftKey ? controls.length-1 : 0].focus();}
 });
 document.querySelectorAll('.language-option').forEach(option=>option.addEventListener('click',()=>{lang=option.dataset.language;translate();closeLanguage();}));
+function syncQuickDeal(){document.querySelectorAll('[data-quick-deal]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.quickDeal===$('#search-transaction').value)));}
+document.querySelectorAll('[data-quick-deal]').forEach(button=>button.addEventListener('click',()=>{$('#search-transaction').value=button.dataset.quickDeal;syncQuickDeal();load();}));
+$('#search-transaction').addEventListener('change',syncQuickDeal);
+$('#mobile-favorites').addEventListener('click',()=>$('#favorites-button').click());
+$('#mobile-post').addEventListener('click',()=>$('#post-button').click());
+$('#mobile-account').addEventListener('click',()=>$('#account-button').click());
 $('#search-form').addEventListener('submit', e=>{ e.preventDefault(); load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); });
 $('#sort').addEventListener('change',load);
-function resetSearch() { $('#search-form').reset(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); load(); }
+function resetSearch() { $('#search-form').reset(); syncQuickDeal(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); load(); }
 $('#reset-search').addEventListener('click',resetSearch);
 $('#view-all').addEventListener('click',resetSearch);
 $('#empty-reset').addEventListener('click',resetSearch);
-document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{ $('#search-form').reset(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); $('#search-type').value=button.dataset.category; load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); }));
+document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{ $('#search-form').reset(); syncQuickDeal(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); $('#search-type').value=button.dataset.category; load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); }));
 $('#favorites-button').addEventListener('click',async()=>{ if(!client){notice(t('notConfigured'));return;} if(!session){show('#auth-dialog');return;} const button=$('#favorites-button'); button.disabled=true; try { if(!onlyFavorites && !await loadFavorites()) return; if(!session) return; onlyFavorites=!onlyFavorites; button.setAttribute('aria-pressed',String(onlyFavorites)); await load(); } finally { button.disabled=false; } });
 $('#listings').addEventListener('click',e=>{const fav=e.target.closest('[data-fav]'); const item=e.target.closest('[data-detail]'); if(fav) toggleFavorite(fav.dataset.fav); if(item) detail(item.dataset.detail);});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));

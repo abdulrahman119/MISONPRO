@@ -1,6 +1,7 @@
 """Local-only static preview for the new platform under /platform/."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
+import os
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
@@ -11,4 +12,4 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
-ThreadingHTTPServer(('0.0.0.0', 8080), partial(Handler, directory='dist')).serve_forever()
+ThreadingHTTPServer(('0.0.0.0', int(os.environ.get('PORT', '8080'))), partial(Handler, directory='dist')).serve_forever()
