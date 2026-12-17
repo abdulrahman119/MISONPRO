@@ -95,6 +95,6 @@ dialog{border-radius:18px}.detail-actions button{white-space:normal}#copy-link-m
 .auth-dialog #auth-form .form-actions{margin:14px 0 0}.auth-dialog #auth-form .button{min-height:52px;border-radius:11px}.auth-dialog .auth-hint{margin-top:15px;padding:12px 14px;border-radius:10px;background:#edf4ed;color:#526c5e;font-size:12px;line-height:1.8}
 @media(max-width:480px){.auth-dialog{padding:23px}.auth-dialog #auth-title{font-size:23px}}
 /* Google is the primary choice; email remains an optional fallback. */
-.auth-dialog .social-signins{margin:0 0 6px}.auth-dialog #google-signin{min-height:54px;border-radius:11px;background:#fff;font-size:14px}
-.auth-dialog #google-signin:disabled{opacity:.65;cursor:not-allowed}.auth-dialog .social-status{margin:8px 2px;color:#7d6b53;line-height:1.7}
+.auth-dialog .social-signins{margin:0 0 6px}.auth-dialog .social-button{min-height:54px;border-radius:11px;background:#fff;font-size:14px}
+.auth-dialog .social-button:disabled{opacity:.65;cursor:not-allowed}.auth-dialog .social-status{margin:8px 2px;color:#7d6b53;line-height:1.7}
 .email-alternative{margin-top:20px;padding-top:17px;border-top:1px solid #e1e9e0}.email-alternative summary{color:#46675c;font-size:12px;font-weight:700;cursor:pointer}.email-alternative #auth-form{margin-top:18px}

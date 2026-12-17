@@ -24,10 +24,10 @@ const redirect='https://preview.example.invalid/platform/';
 const calls=[];
 const windows=[];
 let passwordUpdated=false, allowCurrentPassword=false, otpFails=false;
-function setup(url='https://preview.example.invalid/platform/', enabled=true, social=false){
+function setup(url='https://preview.example.invalid/platform/', enabled=true, social=false, overrides={}){
  const console=new VirtualConsole();console.on('jsdomError',error=>{throw error;});
  const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:console}); const w=dom.window;
- w.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:enabled,passwordResetEnabled:enabled,authRedirectUrl:enabled?redirect:'',googleEnabled:social,microsoftEnabled:social};
+ w.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:enabled,passwordResetEnabled:enabled,authRedirectUrl:enabled?redirect:'',googleEnabled:social,facebookEnabled:social,microsoftEnabled:social,...overrides};
  w.oauthCalls=[];w.oauthUrls=[];
  w.Headers=Headers;w.Request=Request;w.Response=Response;w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
  w.HTMLElement.prototype.scrollIntoView=()=>{};
@@ -54,6 +54,8 @@ assert.ok(w.document.querySelector('#auth-form input[type=email]'));
 assert.equal(w.document.querySelector('#signup'),null);
 assert.equal(w.document.querySelector('#forgot-password'),null);
 assert.equal(w.document.querySelector('#google-signin').disabled,true);
+assert.equal(w.document.querySelector('#facebook-signin').disabled,true);
+assert.equal(w.document.querySelector('#facebook-status').hidden,false,'unconfigured Facebook shows an explanation');
 assert.equal(w.document.querySelector('#microsoft-signin').disabled,true);
 w.document.querySelector('#auth-form [name=email]').value=user.email;submit(w,'#auth-form');
 await new Promise(r=>setTimeout(r,30));
@@ -75,13 +77,22 @@ assert.equal(w.document.querySelector('#auth-dialog').open,true,'requesting a li
 assert.equal(calls.some(c=>c.url.includes('/auth/v1/token')),false,'no password token is sent for login');
 otpFails=true;submit(w,'#auth-form');await wait(()=>w.document.querySelector('#auth-message').textContent.includes('تعذّر'));otpFails=false;
 
+// Each provider is independently gated, so enabling Facebook cannot expose Google.
+const facebookOnly=setup(undefined,true,true,{googleEnabled:false,facebookEnabled:true});
+assert.equal(facebookOnly.document.querySelector('#google-signin').disabled,true);
+assert.equal(facebookOnly.document.querySelector('#google-status').hidden,false);
+assert.equal(facebookOnly.document.querySelector('#facebook-signin').disabled,false);
+assert.equal(facebookOnly.document.querySelector('#facebook-status').hidden,true);
+
 // OAuth uses the real SDK's authorize URL builder; no external login is performed.
 const social=setup(undefined,true,true);
 assert.equal(social.document.querySelector('#google-signin').disabled,false);
 assert.equal(social.document.querySelector('.social-signins').hidden,false);
 assert.equal(social.document.querySelector('#google-status').hidden,true);
+assert.equal(social.document.querySelector('#facebook-signin').disabled,false);
+assert.equal(social.document.querySelector('#facebook-status').hidden,true);
 social.oauthDelay=true;
-social.document.querySelector('#google-signin').click();social.document.querySelector('#microsoft-signin').click();
+social.document.querySelector('#google-signin').click();social.document.querySelector('#facebook-signin').click();
 await wait(()=>social.oauthUrls.length===1);
 assert.equal(social.oauthCalls.length,1,'concurrent provider attempts are blocked');
 social.oauthDelay=false;
@@ -90,9 +101,15 @@ assert.equal(oauthUrl.pathname,'/auth/v1/authorize');
 assert.equal(oauthUrl.searchParams.get('provider'),'google');
 assert.equal(oauthUrl.searchParams.get('redirect_to'),redirect);
 assert.equal(oauthUrl.searchParams.get('prompt'),'select_account');
-social.document.querySelector('#microsoft-signin').click();
+social.document.querySelector('#facebook-signin').click();
 await wait(()=>social.oauthUrls.length===2);
 oauthUrl=new URL(social.oauthUrls[1]);
+assert.equal(oauthUrl.searchParams.get('provider'),'facebook');
+assert.equal(oauthUrl.searchParams.get('redirect_to'),redirect);
+assert.equal(oauthUrl.searchParams.has('prompt'),false);
+social.document.querySelector('#microsoft-signin').click();
+await wait(()=>social.oauthUrls.length===3);
+oauthUrl=new URL(social.oauthUrls[2]);
 assert.equal(oauthUrl.searchParams.get('provider'),'azure');
 assert.equal(oauthUrl.searchParams.get('scopes'),'email');
 assert.equal(oauthUrl.searchParams.get('redirect_to'),redirect);

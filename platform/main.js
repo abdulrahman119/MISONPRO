@@ -56,9 +56,10 @@ Object.assign(translations, {
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول بسهولة','Connectez-vous simplement','Sign in easily'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
-  googleIntro:['تابع باستخدام حساب Google للدخول دون كلمة سر أو رابط بريد.','Connectez-vous avec Google, sans mot de passe ni lien par e-mail.','Continue with Google without a password or email link.'],
+  googleIntro:['تابع باستخدام حساب Google أو Facebook دون كلمة سر أو رابط بريد.','Connectez-vous avec Google ou Facebook, sans mot de passe ni lien par e-mail.','Continue with Google or Facebook without a password or email link.'],
   emailAlternative:['خيار آخر: رابط البريد الإلكتروني','Autre option : lien par e-mail','Another option: email link'],
   googleSignIn:['المتابعة باستخدام Google','Continuer avec Google','Continue with Google'],
+  facebookSignIn:['المتابعة باستخدام Facebook','Continuer avec Facebook','Continue with Facebook'],
   microsoftSignIn:['المتابعة باستخدام Microsoft','Continuer avec Microsoft','Continue with Microsoft'],
   providerUnavailable:['غير متاح حالياً حتى اكتمال الإعداد','Indisponible pendant la configuration','Unavailable until setup is complete'],
   socialError:['تعذر بدء تسجيل الدخول. يرجى المحاولة مجدداً.','Impossible de démarrer la connexion. Réessayez.','Could not start sign-in. Please try again.'],
@@ -138,7 +139,7 @@ function translate() {
   if (session && $('#account-dialog').open) renderMyListings();
   const emailAvailable = Boolean(client && config.signupEnabled && config.authRedirectUrl);
   $('#auth-form [type=submit]').disabled = !emailAvailable || sendingMagicLink;
-  for (const [name, enabled] of [['google',config.googleEnabled],['microsoft',config.microsoftEnabled]]) {
+  for (const [name, enabled] of [['google',config.googleEnabled],['facebook',config.facebookEnabled],['microsoft',config.microsoftEnabled]]) {
     const available=Boolean(client && config.authRedirectUrl && enabled);
     $(`#${name}-signin`).disabled=!available || socialBusy;
     $(`#${name}-status`).hidden=available;
@@ -361,11 +362,12 @@ async function sendMagicLink() {
 }
 $('#auth-form').addEventListener('submit',e=>{e.preventDefault();sendMagicLink();});
 async function socialSignIn(provider) {
-  const enabled=provider === 'google' ? config.googleEnabled : provider === 'azure' ? config.microsoftEnabled : false;
+  const enabled=provider === 'google' ? config.googleEnabled : provider === 'facebook' ? config.facebookEnabled : provider === 'azure' ? config.microsoftEnabled : false;
   if (!client || !config.authRedirectUrl || !enabled || socialBusy) return;
   socialBusy=true; $('#social-message').textContent=''; translate();
   try {
-    const options={redirectTo:config.authRedirectUrl, queryParams:{prompt:'select_account'}};
+    const options={redirectTo:config.authRedirectUrl};
+    if(provider === 'google') options.queryParams={prompt:'select_account'};
     if(provider === 'azure') options.scopes='email';
     const {error}=await client.auth.signInWithOAuth({provider,options});
     if(error) throw error;
@@ -373,6 +375,7 @@ async function socialSignIn(provider) {
   finally {socialBusy=false; translate();}
 }
 $('#google-signin').addEventListener('click',()=>socialSignIn('google'));
+$('#facebook-signin').addEventListener('click',()=>socialSignIn('facebook'));
 $('#microsoft-signin').addEventListener('click',()=>socialSignIn('azure'));
 function openPassword(recovery) {
   recoveryMode=recovery;
