@@ -57,7 +57,7 @@ for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 /* New platform remains separate from the existing homepage until launch review. */
 const platformOut = path.join(OUT, 'platform');
 fs.mkdirSync(platformOut, { recursive: true });
-for (const f of ['index.html', 'style.css', 'redesign.css', 'coastal.css', 'atelier.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
+for (const f of ['index.html', 'style.css', 'redesign.css', 'coastal.css', 'atelier.css', 'reference-design.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
 fs.cpSync(path.join(ROOT, 'platform', 'assets'), path.join(platformOut, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'leaflet.css'), path.join(platformOut, 'leaflet.css'));
 fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'images'), path.join(platformOut, 'images'), {recursive:true});
