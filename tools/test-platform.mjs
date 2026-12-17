@@ -91,6 +91,7 @@ assert.equal(w.document.querySelector('.property-body h3').textContent,record.ti
 w.document.querySelector('[data-detail]').click();
 assert.equal(w.document.querySelector('#detail-dialog').open,true);
 assert.equal(w.document.querySelector('#detail-content img'),null);
+assert.match(w.document.querySelector('.detail-specs').textContent,/80 m²/);assert.match(w.document.querySelector('.detail-specs').textContent,/غرف النوم/);assert.match(w.document.querySelector('.detail-specs').textContent,/الحمامات/);
 assert.equal(w.document.querySelector('[data-report]'),null,'reports are hidden without rollout');assert.equal(w.document.querySelector('#alert-search-controls').hidden,true,'alerts are hidden without rollout');
 assert.equal(w.document.querySelector('a[href^="tel:"]').getAttribute('href'),'tel:+25377123456');
 let copied='';Object.defineProperty(w.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied=value;}}});w.document.querySelector('[data-copy-link]').click();await wait(()=>copied);assert.equal(copied,`https://example.invalid/platform/?property=${record.id}`);await wait(()=>w.document.querySelector('#copy-link-message').textContent);assert.match(w.document.querySelector('#copy-link-message').textContent,/نسخ/);
@@ -101,7 +102,8 @@ assert.ok(w.document.querySelector('a[href^="https://wa.me/?text="]'),'sharing r
 w.document.querySelector('[data-close="detail-dialog"]').click();
 w.document.querySelector('[data-fav]').click();
 assert.equal(w.document.querySelector('#auth-dialog').open,false,'favorites do not open a public sign-in');
-w.document.querySelector('#mobile-post').click();assert.equal(w.document.querySelector('#auth-dialog').open,false,'mobile post does not open sign-in');
+let noticeVisible=false;w.document.querySelector('#connection-notice').scrollIntoView=()=>{noticeVisible=true;};
+w.document.querySelector('#mobile-post').click();assert.equal(w.document.querySelector('#auth-dialog').open,false,'mobile post does not open sign-in');assert.equal(noticeVisible,true,'unavailable posting notice is brought into view');
 assert.match(w.document.querySelector('#connection-notice').textContent,/النشر للزوار غير متاح/);
 assert.equal(w.document.querySelector('#account-button').hidden,true);
 assert.equal(w.document.querySelector('#mobile-account').hidden,true);

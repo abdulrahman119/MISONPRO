@@ -56,6 +56,18 @@ Object.assign(translations, {
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول بسهولة','Connectez-vous simplement','Sign in easily'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
+  moreFilters:['خيارات بحث إضافية','Plus de critères','More search options'],
+  minPrice:['أقل سعر · DJF','Prix minimum · DJF','Minimum price · DJF'],
+  areaShort:['المساحة','Surface','Area'],
+  bedsShort:['غرف النوم','Chambres','Bedrooms'],
+  bathsShort:['الحمامات','Salles de bain','Bathrooms'],
+  minBedrooms:['غرف النوم · على الأقل','Chambres · minimum','Bedrooms · minimum'],
+  anyBedrooms:['أي عدد','Indifférent','Any number'],
+  invalidPrice:['أدخل أسعاراً صحيحة، وتأكد أن الحد الأدنى لا يتجاوز الحد الأعلى.','Saisissez des prix valides : le minimum ne doit pas dépasser le maximum.','Enter valid prices; the minimum cannot exceed the maximum.'],
+  showingResults:['عقار معروض','biens affichés','properties shown'],
+  loadMore:['عرض المزيد من العقارات','Afficher plus de biens','Show more properties'],
+  loadingMore:['جارٍ تحميل المزيد…','Chargement…','Loading more…'],
+  loadMoreError:['تعذر تحميل المزيد. حاول مرة أخرى.','Impossible de charger plus de biens. Réessayez.','Could not load more properties. Try again.'],
   guestFavoritesNote:['تُحفظ مفضلة الزوار في هذا المتصفح فقط.','Les favoris des visiteurs sont enregistrés uniquement sur ce navigateur.','Visitor favorites are saved only in this browser.'],
   guestPostNote:['الإعلان للمراجعة قبل النشر. احتفظ ببياناتك على هذا الجهاز؛ قد لا يمكن استعادة الإعلان عند فقدانها. للتعديل تواصل مع الإدارة.','Votre annonce sera vérifiée. Conservez les données de ce navigateur : elles peuvent être perdues. Pour modifier une annonce, contactez l’administration.','Your listing will be reviewed. Keep this browser’s data; access may be lost if it is cleared. Contact the administrator to make changes.'],
   guestUnavailable:['النشر للزوار غير متاح مؤقتاً حتى تكتمل إعدادات الحماية.','La publication sans compte est temporairement indisponible pendant la configuration de sécurité.','Guest posting is temporarily unavailable while security is configured.'],
@@ -110,12 +122,14 @@ Object.assign(translations, {
   photoRemoveError:['تعذر حذف الصور أو الإعلان. ربما حُذفت بعض الصور؛ يرجى المحاولة مجدداً.','Suppression impossible. Certaines photos ont peut-être été supprimées ; réessayez.','Could not delete photos or listing. Some photos may have been deleted; please retry.'],
   closeLanguage:['إغلاق','Fermer','Close'], navigation:['التنقل الرئيسي','Navigation principale','Main navigation']
 });
-let lang = localStorage.getItem('mison:language') || 'ar';
+let lang = 'ar';
+try { lang = localStorage.getItem('mison:language') || 'ar'; } catch { /* Storage may be blocked in private browsing. */ }
 if (!['ar','fr','en'].includes(lang)) lang = 'ar';
 const t = key => translations[key]?.[['ar','fr','en'].indexOf(lang)] || key;
 const types = ['apartment','house','villa','land','building','shop','office','warehouse'];
 let recoveryMode = false, sendingMagicLink = false, socialBusy = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
+const PAGE_SIZE=12; let nextOffset=0, hasMore=false, loadingMore=false, loadedQuery='';
 const pendingFavorites = new Set();
 let selectedPhotos = [], photoSelectionError = false, myEngagement = null;
 function options(select, includeAll) {
@@ -129,7 +143,7 @@ function translate() {
   $('#language-button').setAttribute('aria-label', `${t('languageTitle')} · ${{ ar:'العربية', fr:'Français', en:'English' }[lang]}`);
   $('#language-close').setAttribute('aria-label', t('closeLanguage'));
   document.querySelectorAll('.language-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.language === lang)));
-  localStorage.setItem('mison:language',lang);
+  try {localStorage.setItem('mison:language',lang);} catch { /* Language still works for this page. */ }
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-placeholder]').forEach(el => { el.placeholder = t(el.dataset.placeholder); });
   if(config.servicesEnabled) $('#services-copy').textContent=t('servicesLiveCopy');
@@ -160,30 +174,57 @@ function notice(message) { const el = $('#connection-notice'); el.hidden = !mess
 function authNotice(message) { const el = $('#auth-status'); el.hidden = !message; el.textContent = message || ''; }
 function formatPrice(price) { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DJ' : lang === 'fr' ? 'fr-DJ' : 'en-US').format(price) + ' DJF'; }
 function render() {
+  const active=document.activeElement;
+  const focused=active && $('#listings').contains(active) ? {fav:active.dataset.fav,detail:active.dataset.detail} : null;
   const list = properties;
   $('#empty').hidden = !client || listState !== 'ready' || list.length > 0;
   $('#empty-message').textContent = t(onlyFavorites ? 'emptyFav' : 'empty');
-  $('#results-summary').textContent = listState === 'loading' && client ? t('loading') : listState === 'ready' ? `${new Intl.NumberFormat(lang).format(list.length)} ${t('results')}` : '';
+  $('#results-summary').textContent = listState === 'loading' && client ? t('loading') : listState === 'ready' ? `${new Intl.NumberFormat(lang).format(list.length)} ${t('showingResults')}` : '';
   $('#empty-reset').hidden = onlyFavorites;
-  $('#listings').innerHTML = list.map(p => `<article class="property-card"><div class="card-art"><div><span class="card-status">${escapeHtml(t(p.transaction_type))}</span>${p.photos?.length ? `<img class="card-photo" src="${escapeHtml(p.photos[0])}" alt="" loading="eager">` : `<div class="monogram" aria-label="${escapeHtml(t('noPhoto'))}">M.</div>`}</div><button class="fav" data-fav="${escapeHtml(p.id)}" aria-label="${escapeHtml(t(favoriteIds.has(p.id) ? 'unfavorite' : 'favorite'))}" aria-pressed="${favoriteIds.has(p.id)}">${favoriteIds.has(p.id) ? '♥' : '♡'}</button></div><div class="property-body"><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}</p><h3>${escapeHtml(p.title)}</h3><div class="property-meta"><span>${p.area_sqm ? `${escapeHtml(p.area_sqm)} m²` : ''}</span><span>${p.bedrooms != null ? `${escapeHtml(p.bedrooms)} ${escapeHtml(t('beds').split(' (')[0])}` : ''}</span></div><div class="property-bottom"><span class="property-price">${escapeHtml(formatPrice(p.price_djf))}</span><button class="text-button" data-detail="${escapeHtml(p.id)}">${escapeHtml(t('details'))}</button></div></div></article>`).join('');
+  const more=$('#load-more'); $('#more-results').hidden=!hasMore; more.hidden=!hasMore; more.disabled=loadingMore; more.textContent=t(loadingMore ? 'loadingMore' : 'loadMore');
+  $('#listings').innerHTML = list.map(p => `<article class="property-card"><div class="card-art"><div><span class="card-status">${escapeHtml(t(p.transaction_type))}</span>${p.photos?.length ? `<img class="card-photo" src="${escapeHtml(p.photos[0])}" alt="" loading="eager">` : `<div class="monogram" aria-label="${escapeHtml(t('noPhoto'))}">M.</div>`}</div><button class="fav" data-fav="${escapeHtml(p.id)}" aria-label="${escapeHtml(t(favoriteIds.has(p.id) ? 'unfavorite' : 'favorite'))}: ${escapeHtml(p.title)}" aria-pressed="${favoriteIds.has(p.id)}">${favoriteIds.has(p.id) ? '♥' : '♡'}</button></div><div class="property-body"><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}</p><h3>${escapeHtml(p.title)}</h3><div class="property-meta"><span>${p.area_sqm ? `${escapeHtml(p.area_sqm)} m²` : ''}</span><span>${p.bedrooms != null ? `${escapeHtml(p.bedrooms)} ${escapeHtml(t('beds').split(' (')[0])}` : ''}</span></div><div class="property-bottom"><span class="property-price">${escapeHtml(formatPrice(p.price_djf))}</span><button class="text-button" data-detail="${escapeHtml(p.id)}" aria-label="${escapeHtml(t('details'))}: ${escapeHtml(p.title)}">${escapeHtml(t('details'))}</button></div></div></article>`).join('');
+  if(focused){const candidate=[...$('#listings').querySelectorAll('[data-fav],[data-detail]')].find(el=>focused.fav ? el.dataset.fav===focused.fav : focused.detail && el.dataset.detail===focused.detail);candidate?.focus({preventScroll:true});}
 }
-async function load() {
+async function load(append=false) {
+  append=append===true;
   if (!client) { translate(); return; }
-  const version = ++loadVersion;
-  notice(''); listState='loading'; render();
-  if (onlyFavorites && favoriteIds.size === 0) { properties=[]; listState='ready'; render(); return; }
-  const sort = $('#sort').value;
-  const sortColumn = sort === 'newest' ? 'created_at' : 'price_djf';
-  let q = client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,latitude,longitude,contact_phone,created_at').eq('status','published').order(sortColumn,{ascending:sort === 'priceLow'}).limit(100);
-  const deal=$('#search-transaction').value, type=$('#search-type').value, city=$('#search-city').value.trim(), max=$('#search-max').value;
-  if (onlyFavorites) q=q.in('id', [...favoriteIds]);
-  if (deal) q=q.eq('transaction_type',deal); if(type) q=q.eq('property_type',type); if(city) q=q.ilike('city',city.replace(/[%_\\]/g,'\\$&')); if(max) q=q.lte('price_djf',Number(max));
-  const {data,error} = await q;
-  if (version !== loadVersion) return;
-  if (error) { properties=[]; listState='error'; notice(t('loadError')); render(); return; }
-  properties=data || []; listState='ready'; render();
-  await attachPhotos(properties); if(version === loadVersion) render();
+  if(append && loadingMore) return;
+  const deal=$('#search-transaction').value, type=$('#search-type').value, city=$('#search-city').value.trim();
+  const min=$('#search-min').value, max=$('#search-max').value, beds=$('#search-beds').value, sort=$('#sort').value;
+  const validAmount=value=>value==='' || (Number.isSafeInteger(Number(value)) && Number(value)>0 && Number(value)<=9000000000000000);
+  if(!validAmount(min) || !validAmount(max) || (min && max && Number(min)>Number(max))) {
+    ++loadVersion; loadingMore=false; hasMore=false; listState=properties.length?'ready':'error'; render(); notice(t('invalidPrice')); return;
+  }
+  const queryKey=JSON.stringify([deal,type,city,min,max,beds,sort,onlyFavorites,onlyFavorites?[...favoriteIds].sort():[]]);
+  if(append && queryKey!==loadedQuery) return load();
+  if(append && !hasMore) return;
+  const version=++loadVersion, offset=append?nextOffset:0;
+  if(!append){properties=[];nextOffset=0;hasMore=false;loadingMore=false;listState='loading';loadedQuery=queryKey;}
+  else loadingMore=true;
+  notice(''); render();
+  if (onlyFavorites && favoriteIds.size === 0) { properties=[];listState='ready';loadingMore=false;render();return; }
+  const sortColumn=sort==='newest'?'created_at':'price_djf';
+  let q=client.from('properties').select('id,title,description,property_type,transaction_type,price_djf,city,district,neighbourhood,area_sqm,bedrooms,bathrooms,latitude,longitude,contact_phone,created_at')
+    .eq('status','published').order(sortColumn,{ascending:sort==='priceLow'}).order('id',{ascending:true}).range(offset,offset+PAGE_SIZE);
+  if(onlyFavorites) q=q.in('id',[...favoriteIds]);
+  if(deal) q=q.eq('transaction_type',deal);
+  if(type) q=q.eq('property_type',type);
+  if(city) q=q.ilike('city',city.replace(/[%_\\]/g,'\\$&'));
+  if(min) q=q.gte('price_djf',Number(min));
+  if(max) q=q.lte('price_djf',Number(max));
+  if(beds) q=q.gte('bedrooms',Number(beds));
+  let data,error;
+  try {({data,error}=await q);} catch {error=true;}
+  if(version!==loadVersion) return;
+  loadingMore=false;
+  if(error || !Array.isArray(data)) {if(!append){properties=[];listState='error';hasMore=false;}notice(t(append?'loadMoreError':'loadError'));render();return;}
+  const page=data.slice(0,PAGE_SIZE), existing=new Set(properties.map(p=>p.id));
+  hasMore=data.length>PAGE_SIZE;nextOffset=offset+page.length;
+  properties=append ? [...properties,...page.filter(p=>!existing.has(p.id))] : page;
+  listState='ready'; render();
+  await attachPhotos(page); if(version===loadVersion) {render(); schedulePhotoRefresh();}
 }
+
 async function loadFavorites() {
   if (!session || session.user.is_anonymous) { try {const ids=JSON.parse(localStorage.getItem('mison:guestFavorites') || '[]'); favoriteIds=new Set(Array.isArray(ids) ? ids.filter(id=>typeof id==='string' && /^[0-9a-f-]{36}$/i.test(id)).slice(0,100) : []);} catch {favoriteIds=new Set();} render(); return true; }
   if (!client) { favoriteIds = new Set(); render(); return true; }
@@ -211,9 +252,12 @@ async function toggleFavorite(id) {
     wasFavorite ? favoriteIds.delete(id) : favoriteIds.add(id); if (onlyFavorites) await load(); else render();
   } finally { pendingFavorites.delete(id); }
 }
+let detailVersion=0;
 async function detail(id, property) {
   const p=property || properties.find(item => item.id===id); if(!p) return;
+  const request=++detailVersion;
   if(p.photosFetchedAt && Date.now()-p.photosFetchedAt>240000) await attachPhotos([p]);
+  if(request!==detailVersion) return;
   currentDetailId=p.id;
   const phone = String(p.contact_phone || '');
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${p.title} — ${location.origin}${location.pathname}?property=${p.id}`)}`;
@@ -223,8 +267,9 @@ async function detail(id, property) {
   const whatsappOwner = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`${p.title} — ${location.origin}${location.pathname}?property=${p.id}`)}` : '';
   const lat=Number(p.latitude), lng=Number(p.longitude);
   const hasLocation=p.latitude != null && p.longitude != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180;
+  const details=[p.area_sqm!=null ? [t('areaShort'),`${p.area_sqm} m²`] : null,p.bedrooms!=null ? [t('bedsShort'),p.bedrooms] : null,p.bathrooms!=null ? [t('bathsShort'),p.bathrooms] : null].filter(Boolean);
   const mapLink=hasLocation ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}` : '';
-  $('#detail-content').innerHTML = `${p.photos?.length ? `<div class="detail-gallery">${p.photos.map(url=>`<img src="${escapeHtml(url)}" alt="" loading="lazy">`).join('')}</div>` : ''}<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div><p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${hasLocation ? `<a class="outline-button" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewMap'))} ↗</a>` : ''}${validPhone ? `<a class="button button-dark" data-engagement="contact" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}${whatsappOwner ? `<a class="outline-button" data-engagement="contact" href="${escapeHtml(whatsappOwner)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('whatsappOwner'))}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a><button type="button" class="outline-button" data-copy-link>${escapeHtml(t('copyLink'))}</button>${config.reportsEnabled ? `<button type="button" class="outline-button" data-report="${escapeHtml(p.id)}">${escapeHtml(t('reportTitle'))}</button>` : ''}</div><p id="copy-link-message" role="status" aria-live="polite"></p>`;
+  $('#detail-content').innerHTML = `${p.photos?.length ? `<div class="detail-gallery">${p.photos.map(url=>`<img src="${escapeHtml(url)}" alt="" loading="lazy">`).join('')}</div>` : ''}<h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(t(p.transaction_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}${p.neighbourhood ? ' / '+escapeHtml(p.neighbourhood) : ''}</p><div class="detail-price">${escapeHtml(formatPrice(p.price_djf))}</div>${details.length ? `<dl class="detail-specs">${details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>` : ''}<p class="detail-description">${escapeHtml(p.description)}</p><div class="detail-actions">${hasLocation ? `<a class="outline-button" href="${escapeHtml(mapLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewMap'))} ↗</a>` : ''}${validPhone ? `<a class="button button-dark" data-engagement="contact" href="tel:${escapeHtml(phone)}">${escapeHtml(t('contact'))} · ${escapeHtml(phone)}</a>` : ''}${whatsappOwner ? `<a class="outline-button" data-engagement="contact" href="${escapeHtml(whatsappOwner)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('whatsappOwner'))}</a>` : ''}<a class="outline-button" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('share'))}</a><button type="button" class="outline-button" data-copy-link>${escapeHtml(t('copyLink'))}</button>${config.reportsEnabled ? `<button type="button" class="outline-button" data-report="${escapeHtml(p.id)}">${escapeHtml(t('reportTitle'))}</button>` : ''}</div><p id="copy-link-message" role="status" aria-live="polite"></p>`;
   show('#detail-dialog');
   trackEngagement(p.id,'view');
 }
@@ -235,6 +280,7 @@ function trackEngagement(id,eventType){
 }
 $('#detail-content').addEventListener('click',e=>{const a=e.target.closest('[data-engagement]');if(a&&currentDetailId)trackEngagement(currentDetailId,'contact');});
 let currentDetailId=null;
+$('#detail-dialog').addEventListener('close',()=>{detailVersion++;currentDetailId=null;});
 $('#detail-content').addEventListener('click',async e=>{
  const button=e.target.closest('[data-copy-link]');if(!button||!currentDetailId)return;
  const propertyId=currentDetailId,message=$('#copy-link-message');const url=new URL(location.pathname,location.origin);url.searchParams.set('property',propertyId);
@@ -299,7 +345,8 @@ $('#mobile-favorites').addEventListener('click',()=>$('#favorites-button').click
 $('#mobile-post').addEventListener('click',()=>$('#post-button').click());
 $('#mobile-account').addEventListener('click',()=>$('#account-button').click());
 $('#search-form').addEventListener('submit', e=>{ e.preventDefault(); load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); });
-$('#sort').addEventListener('change',load);
+$('#sort').addEventListener('change',()=>load());
+$('#load-more').addEventListener('click',()=>load(true));
 function resetSearch() { $('#search-form').reset(); syncQuickDeal(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); load(); }
 $('#reset-search').addEventListener('click',resetSearch);
 $('#view-all').addEventListener('click',resetSearch);
@@ -327,7 +374,7 @@ async function loadSearchAlerts(){
 $('#remove-search').addEventListener('click',async()=>{if(!client||!session||searchBusy)return;const userId=session.user.id;searchBusy=true;$('#remove-search').disabled=true;try{const {error}=await client.rpc('remove_property_search');if(!session||session.user.id!==userId)return;if(error)throw error;alertsVersion++;$('#alerts-list').replaceChildren();$('#alerts-message').textContent=t('searchRemoved');}catch{if(session&&session.user.id===userId)$('#alerts-message').textContent=t('alertsFailure');}finally{searchBusy=false;$('#remove-search').disabled=false;}});
 $('#account-button').addEventListener('click',()=>{if(!client){notice(t('notConfigured'));return;} if(session){show('#account-dialog'); loadMyListings();if(config.alertsEnabled)loadSearchAlerts();} else show('#auth-dialog');});
 $('#sign-out').addEventListener('click',async()=>{ const {error}=await client.auth.signOut(); if(error) $('#account-message').textContent=t('authError'); else $('#account-dialog').close(); });
-function openNewPost() { if(!client){notice(t('notConfigured'));return;} if(!session && !config.guestPostingEnabled){notice(t('guestUnavailable'));return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
+function openNewPost() { if(!client || (!session && !config.guestPostingEnabled)){notice(t(client?'guestUnavailable':'notConfigured')); $('#connection-notice').scrollIntoView({behavior:'smooth',block:'center'});return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
 $('#post-button').addEventListener('click',openNewPost);
 $('#owner-post').addEventListener('click',openNewPost);
 $('#account-add').addEventListener('click',()=>{ $('#account-dialog').close(); openNewPost(); });
@@ -479,6 +526,28 @@ async function attachPhotos(items) {
     signed.forEach(entry=>{ const p=byId.get(pathToId.get(entry?.path)); const url=entry?.signedUrl; if(!p || entry.error || !url) return; try {if(new URL(url).origin!==new URL(config.url).origin)return;} catch{return;} p.photos.push(url); });
   } catch { /* Listings remain usable even if photos cannot be loaded. */ }
 }
+// Refresh signed cover URLs while the page is visible; the Storage links expire after five minutes.
+let photoRefreshTimer=null, refreshingPhotos=false;
+function schedulePhotoRefresh() {
+  clearTimeout(photoRefreshTimer); photoRefreshTimer=null;
+  if(document.hidden || refreshingPhotos) return;
+  const times=properties.filter(p=>p.photos?.length && p.photosFetchedAt).map(p=>p.photosFetchedAt);
+  if(!times.length) return;
+  const delay=Math.max(0,Math.min(...times)+240000-Date.now());
+  photoRefreshTimer=setTimeout(refreshVisiblePhotos,delay);
+}
+async function refreshVisiblePhotos() {
+  if(document.hidden || refreshingPhotos) return;
+  const stale=properties.filter(p=>p.photos?.length && p.photosFetchedAt && Date.now()-p.photosFetchedAt>=240000);
+  if(!stale.length){schedulePhotoRefresh();return;}
+  const version=loadVersion; refreshingPhotos=true;
+  try {await attachPhotos(stale);} finally {
+    refreshingPhotos=false;
+    if(version===loadVersion) render();
+    schedulePhotoRefresh();
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(photoRefreshTimer);photoRefreshTimer=null;}else refreshVisiblePhotos();});
 function updatePostIndicators() {
   const form=$('#post-form');
   const required=[...form.querySelectorAll('[required]')].filter(el=>!el.disabled);

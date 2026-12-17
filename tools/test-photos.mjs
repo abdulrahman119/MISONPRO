@@ -43,12 +43,17 @@ w.close();console.log('Photo submission tests passed (mocked network and image p
 const pub=new JSDOM(html,{url:'https://example.invalid/platform/',runScripts:'outside-only',virtualConsole:new VirtualConsole()});const v=pub.window;
 v.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example'};v.Headers=Headers;v.Request=Request;v.Response=Response;v.TextEncoder=TextEncoder;v.TextDecoder=TextDecoder;
 v.HTMLDialogElement.prototype.showModal=function(){this.open=true;};v.HTMLDialogElement.prototype.close=function(){this.open=false;};v.HTMLElement.prototype.scrollIntoView=function(){};
-let publicCalls=[];
+let publicCalls=[], signCount=0;
 v.fetch=async(input,init={})=>{const url=String(input);publicCalls.push(url);let data={};
  if(url.includes('/rest/v1/properties'))data=[{id,title:'Test listing',description:'Description of property',property_type:'apartment',transaction_type:'rent',price_djf:10000,city:'Djibouti',district:'Centre',contact_phone:'+25377123456'}];
  else if(url.includes('/rest/v1/rpc/property_photo_paths'))data=[{property_id:id,path:id+'/1'},{property_id:id,path:id+'/2'}];
- else if(url.includes('/storage/v1/object/sign/property-photos'))data=[1,2].map(n=>({path:id+'/'+n,error:null,signedURL:'/object/sign/property-photos/'+id+'/'+n+'?token=test'}));
+ else if(url.includes('/storage/v1/object/sign/property-photos')){signCount++;data=[1,2].map(n=>({path:id+'/'+n,error:null,signedURL:'/object/sign/property-photos/'+id+'/'+n+'?token=test'+signCount}));}
  return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});
 };
-v.eval(app);await wait(()=>v.document.querySelector('.card-photo'));assert.match(v.document.querySelector('.card-photo').src,/token=test/);v.document.querySelector('[data-detail]').click();await wait(()=>v.document.querySelectorAll('.detail-gallery img').length===2);assert.ok(publicCalls.some(url=>url.includes('/object/sign/property-photos')));v.close();
+v.eval(app);await wait(()=>v.document.querySelector('.card-photo'));assert.match(v.document.querySelector('.card-photo').src,/token=test/);v.document.querySelector('[data-detail]').click();await wait(()=>v.document.querySelectorAll('.detail-gallery img').length===2);assert.ok(publicCalls.some(url=>url.includes('/object/sign/property-photos')));
+// Returning to a long-open tab refreshes expiring cover links without losing focused controls.
+v.document.querySelector('[data-close=detail-dialog]').click();v.document.querySelector('[data-fav]').focus();
+const previousSigns=publicCalls.filter(url=>url.includes('/object/sign/property-photos')).length;
+const now=v.Date.now();v.Date.now=()=>now+241000;Object.defineProperty(v.document,'hidden',{configurable:true,value:false});v.document.dispatchEvent(new v.Event('visibilitychange'));
+await wait(()=>publicCalls.filter(url=>url.includes('/object/sign/property-photos')).length>previousSigns);await wait(()=>v.document.querySelector('.card-photo')?.src.includes('token=test2'));assert.equal(v.document.activeElement.dataset.fav,id,'focused favorite survives refresh');v.close();
 console.log('Published photo gallery tests passed (mocked network).');
