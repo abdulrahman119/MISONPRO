@@ -56,6 +56,25 @@ Object.assign(translations, {
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول بسهولة','Connectez-vous simplement','Sign in easily'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
+  compareTitle:['قارن اختياراتك','Comparez vos choix','Compare your choices'],
+  compareKicker:['اختيار أوضح','Un choix plus clair','A clearer choice'],
+  compareDescription:['تفاصيل الإعلانات المنشورة كما يعرضها أصحابها.','Informations des annonces publiées, telles que fournies par les annonceurs.','Published listing details as provided by their advertisers.'],
+  compareLocal:['اختياراتك محفوظة في هذا المتصفح فقط.','Vos choix sont enregistrés uniquement dans ce navigateur.','Your choices are saved only in this browser.'],
+  compareClear:['مسح','Effacer','Clear'],
+  compareOpen:['مقارنة العقارات','Comparer les biens','Compare properties'],
+  compareSelect:['أضف للمقارنة','Ajouter à la comparaison','Add to compare'],
+  compareRemove:['إزالة من المقارنة','Retirer de la comparaison','Remove from compare'],
+  compareSelected:['عقار للمقارنة · حتى 3','bien(s) à comparer · 3 maximum','selected to compare · up to 3'],
+  compareLimit:['يمكن مقارنة 3 عقارات كحد أقصى. أزل عقاراً لإضافة آخر.','Vous pouvez comparer 3 biens au maximum. Retirez-en un pour en ajouter un autre.','You can compare up to 3 properties. Remove one to add another.'],
+  compareNeedTwo:['اختر عقارين على الأقل للمقارنة.','Choisissez au moins deux biens à comparer.','Choose at least two properties to compare.'],
+  compareMissing:['بعض العقارات لم تعد منشورة أو متاحة.','Certains biens ne sont plus publiés ou disponibles.','Some properties are no longer published or available.'],
+  compareStorage:['تعذر حفظ المقارنة في هذا المتصفح.','Impossible d’enregistrer la comparaison dans ce navigateur.','Could not save the comparison in this browser.'],
+  compareError:['تعذرت المقارنة حالياً. يرجى المحاولة مجدداً.','Comparaison impossible pour le moment. Réessayez.','Could not load the comparison. Please try again.'],
+  compareUnavailable:['غير محدد','Non indiqué','Not specified'],
+  compareType:['نوع العقار','Type de bien','Property type'],
+  compareLocation:['الموقع','Localisation','Location'],
+  compareTransaction:['العملية','Transaction','Transaction'],
+  comparePrice:['السعر','Prix','Price'],
   moreFilters:['خيارات بحث إضافية','Plus de critères','More search options'],
   minPrice:['أقل سعر · DJF','Prix minimum · DJF','Minimum price · DJF'],
   areaShort:['المساحة','Surface','Area'],
@@ -131,6 +150,10 @@ let recoveryMode = false, sendingMagicLink = false, socialBusy = false;
 let session = null, properties = [], favoriteIds = new Set(), onlyFavorites = false, myProperties = [], editingId = null, listState = 'loading', loadVersion = 0;
 const PAGE_SIZE=12; let nextOffset=0, hasMore=false, loadingMore=false, loadedQuery='';
 const pendingFavorites = new Set();
+const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let compareIds=[];
+try {const saved=JSON.parse(localStorage.getItem('mison:compare')||'[]'); if(Array.isArray(saved))compareIds=[...new Set(saved.filter(id=>typeof id==='string' && UUID_PATTERN.test(id)))].slice(0,3);} catch { /* private browsing */ }
+let compareVersion=0;
 let selectedPhotos = [], photoSelectionError = false, myEngagement = null;
 function options(select, includeAll) {
   const old = select.value;
@@ -175,15 +198,16 @@ function authNotice(message) { const el = $('#auth-status'); el.hidden = !messag
 function formatPrice(price) { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DJ' : lang === 'fr' ? 'fr-DJ' : 'en-US').format(price) + ' DJF'; }
 function render() {
   const active=document.activeElement;
-  const focused=active && $('#listings').contains(active) ? {fav:active.dataset.fav,detail:active.dataset.detail} : null;
+  const focused=active && $('#listings').contains(active) ? {fav:active.dataset.fav,detail:active.dataset.detail,compare:active.dataset.compare} : null;
   const list = properties;
   $('#empty').hidden = !client || listState !== 'ready' || list.length > 0;
   $('#empty-message').textContent = t(onlyFavorites ? 'emptyFav' : 'empty');
   $('#results-summary').textContent = listState === 'loading' && client ? t('loading') : listState === 'ready' ? `${new Intl.NumberFormat(lang).format(list.length)} ${t('showingResults')}` : '';
   $('#empty-reset').hidden = onlyFavorites;
+  $('#compare-bar').hidden=compareIds.length===0; $('#compare-count').textContent=`${compareIds.length} ${t('compareSelected')}`;
   const more=$('#load-more'); $('#more-results').hidden=!hasMore; more.hidden=!hasMore; more.disabled=loadingMore; more.textContent=t(loadingMore ? 'loadingMore' : 'loadMore');
-  $('#listings').innerHTML = list.map(p => `<article class="property-card"><div class="card-art"><div><span class="card-status">${escapeHtml(t(p.transaction_type))}</span>${p.photos?.length ? `<img class="card-photo" src="${escapeHtml(p.photos[0])}" alt="" loading="eager">` : `<div class="monogram" aria-label="${escapeHtml(t('noPhoto'))}">M.</div>`}</div><button class="fav" data-fav="${escapeHtml(p.id)}" aria-label="${escapeHtml(t(favoriteIds.has(p.id) ? 'unfavorite' : 'favorite'))}: ${escapeHtml(p.title)}" aria-pressed="${favoriteIds.has(p.id)}">${favoriteIds.has(p.id) ? '♥' : '♡'}</button></div><div class="property-body"><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}</p><h3>${escapeHtml(p.title)}</h3><div class="property-meta"><span>${p.area_sqm ? `${escapeHtml(p.area_sqm)} m²` : ''}</span><span>${p.bedrooms != null ? `${escapeHtml(p.bedrooms)} ${escapeHtml(t('beds').split(' (')[0])}` : ''}</span></div><div class="property-bottom"><span class="property-price">${escapeHtml(formatPrice(p.price_djf))}</span><button class="text-button" data-detail="${escapeHtml(p.id)}" aria-label="${escapeHtml(t('details'))}: ${escapeHtml(p.title)}">${escapeHtml(t('details'))}</button></div></div></article>`).join('');
-  if(focused){const candidate=[...$('#listings').querySelectorAll('[data-fav],[data-detail]')].find(el=>focused.fav ? el.dataset.fav===focused.fav : focused.detail && el.dataset.detail===focused.detail);candidate?.focus({preventScroll:true});}
+  $('#listings').innerHTML = list.map(p => `<article class="property-card"><div class="card-art"><div><span class="card-status">${escapeHtml(t(p.transaction_type))}</span>${p.photos?.length ? `<img class="card-photo" src="${escapeHtml(p.photos[0])}" alt="" loading="eager">` : `<div class="monogram" aria-label="${escapeHtml(t('noPhoto'))}">M.</div>`}</div><button class="fav" data-fav="${escapeHtml(p.id)}" aria-label="${escapeHtml(t(favoriteIds.has(p.id) ? 'unfavorite' : 'favorite'))}: ${escapeHtml(p.title)}" aria-pressed="${favoriteIds.has(p.id)}">${favoriteIds.has(p.id) ? '♥' : '♡'}</button></div><div class="property-body"><p>${escapeHtml(t(p.property_type))} · ${escapeHtml(p.city)} / ${escapeHtml(p.district)}</p><h3>${escapeHtml(p.title)}</h3><div class="property-meta"><span>${p.area_sqm ? `${escapeHtml(p.area_sqm)} m²` : ''}</span><span>${p.bedrooms != null ? `${escapeHtml(p.bedrooms)} ${escapeHtml(t('beds').split(' (')[0])}` : ''}</span></div><div class="property-bottom"><span class="property-price">${escapeHtml(formatPrice(p.price_djf))}</span><button class="text-button" data-detail="${escapeHtml(p.id)}" aria-label="${escapeHtml(t('details'))}: ${escapeHtml(p.title)}">${escapeHtml(t('details'))}</button></div><button type="button" class="compare-toggle" data-compare="${escapeHtml(p.id)}" aria-pressed="${compareIds.includes(p.id)}" aria-label="${escapeHtml(t(compareIds.includes(p.id)?'compareRemove':'compareSelect'))}: ${escapeHtml(p.title)}"><span aria-hidden="true">${compareIds.includes(p.id)?'✓':'＋'}</span> ${escapeHtml(t(compareIds.includes(p.id)?'compareRemove':'compareSelect'))}</button></div></article>`).join('');
+  if(focused){const candidate=[...$('#listings').querySelectorAll('[data-fav],[data-detail],[data-compare]')].find(el=>focused.fav ? el.dataset.fav===focused.fav : focused.detail ? el.dataset.detail===focused.detail : focused.compare && el.dataset.compare===focused.compare);candidate?.focus({preventScroll:true});}
 }
 async function load(append=false) {
   append=append===true;
@@ -252,6 +276,36 @@ async function toggleFavorite(id) {
     wasFavorite ? favoriteIds.delete(id) : favoriteIds.add(id); if (onlyFavorites) await load(); else render();
   } finally { pendingFavorites.delete(id); }
 }
+function toggleCompare(id) {
+  if(!UUID_PATTERN.test(id)) return;
+  const next=compareIds.includes(id)?compareIds.filter(item=>item!==id):[...compareIds,id];
+  if(next.length>3){notice(t('compareLimit'));return;}
+  try {localStorage.setItem('mison:compare',JSON.stringify(next));} catch {notice(t('compareStorage'));return;}
+  compareIds=next;notice('');render();
+}
+$('#compare-clear').addEventListener('click',()=>{
+  try {localStorage.removeItem('mison:compare');} catch {notice(t('compareStorage'));return;}
+  compareIds=[];compareVersion++;notice('');render();$('#favorites-button').focus({preventScroll:true});
+});
+$('#compare-open').addEventListener('click',async()=>{
+  if(!client){notice(t('notConfigured'));return;}
+  if(compareIds.length<2){notice(t('compareNeedTwo'));return;}
+  const version=++compareVersion, ids=[...compareIds];
+  $('#compare-content').replaceChildren();$('#compare-message').textContent=t('loading');show('#compare-dialog');
+  try {
+    const {data,error}=await client.from('properties').select('id,title,property_type,transaction_type,price_djf,city,district,area_sqm,bedrooms,bathrooms').eq('status','published').in('id',ids);
+    if(version!==compareVersion)return;
+    if(error || !Array.isArray(data)) throw new Error('comparison');
+    const byId=new Map(data.filter(item=>ids.includes(item.id)).map(item=>[item.id,item]));
+    const items=ids.map(id=>byId.get(id)).filter(Boolean);
+    $('#compare-message').textContent=items.length<ids.length?t('compareMissing'):'';
+    if(!items.length) return;
+    const value=(p,key)=>key==='type'?t(p.property_type):key==='transaction'?t(p.transaction_type):key==='price'?formatPrice(p.price_djf):key==='location'?`${p.city} / ${p.district}`:key==='area'?p.area_sqm!=null?`${p.area_sqm} m²`:t('compareUnavailable'):p[key]!=null?p[key]:t('compareUnavailable');
+    const rows=[['comparePrice','price'],['compareType','type'],['compareTransaction','transaction'],['compareLocation','location'],['areaShort','area'],['bedsShort','bedrooms'],['bathsShort','bathrooms']];
+    $('#compare-content').innerHTML=`<table><thead><tr><th scope="col">${escapeHtml(t('propertyDetails'))}</th>${items.map(item=>`<th scope="col">${escapeHtml(item.title)}</th>`).join('')}</tr></thead><tbody>${rows.map(([label,key])=>`<tr><th scope="row">${escapeHtml(t(label))}</th>${items.map(item=>`<td>${escapeHtml(value(item,key))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  } catch {if(version===compareVersion)$('#compare-message').textContent=t('compareError');}
+});
+$('#compare-dialog').addEventListener('close',()=>{compareVersion++;$('#compare-content').replaceChildren();$('#compare-message').textContent='';});
 let detailVersion=0;
 async function detail(id, property) {
   const p=property || properties.find(item => item.id===id); if(!p) return;
@@ -353,7 +407,7 @@ $('#view-all').addEventListener('click',resetSearch);
 $('#empty-reset').addEventListener('click',resetSearch);
 document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{ $('#search-form').reset(); syncQuickDeal(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); $('#search-type').value=button.dataset.category; load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); }));
 $('#favorites-button').addEventListener('click',async()=>{ if(!client){notice(t('notConfigured'));return;} const button=$('#favorites-button'); button.disabled=true; try { if(!onlyFavorites && !await loadFavorites()) return; onlyFavorites=!onlyFavorites; button.setAttribute('aria-pressed',String(onlyFavorites)); await load(); } finally { button.disabled=false; } });
-$('#listings').addEventListener('click',e=>{const fav=e.target.closest('[data-fav]'); const item=e.target.closest('[data-detail]'); if(fav) toggleFavorite(fav.dataset.fav); if(item) detail(item.dataset.detail);});
+$('#listings').addEventListener('click',e=>{const fav=e.target.closest('[data-fav]'), item=e.target.closest('[data-detail]'), compare=e.target.closest('[data-compare]'); if(fav) toggleFavorite(fav.dataset.fav); if(item) detail(item.dataset.detail); if(compare) toggleCompare(compare.dataset.compare);});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));
 if(config.alertsEnabled){$('#alert-search-controls').hidden=false;$('#account-alerts').hidden=false;}
 let alertsVersion=0,searchBusy=false;

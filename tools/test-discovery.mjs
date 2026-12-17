@@ -15,6 +15,7 @@ w.fetch=async(input,init={})=>{const url=String(input),u=new URL(url);requests.p
   if(failNext){failNext=false;return new Response(JSON.stringify({message:'database error'}),{status:400,headers:{'content-type':'application/json'}});}
   if(u.searchParams.get('city')==='ilike.slow') await new Promise(resolve=>releaseSlow=resolve);
   let rows=[...data];
+  const ids=u.searchParams.get('id');if(ids?.startsWith('in.(')) {const selected=ids.slice(4,-1).split(',');rows=rows.filter(r=>selected.includes(r.id));}
   for(const constraint of u.searchParams.getAll('price_djf')){const [op,val]=constraint.split('.');rows=rows.filter(r=>op==='gte'?r.price_djf>=Number(val):r.price_djf<=Number(val));}
   const beds=u.searchParams.get('bedrooms');if(beds) rows=rows.filter(r=>r.bedrooms>=Number(beds.split('.')[1]));
   if(u.searchParams.get('city')==='ilike.slow') rows=[data[0]];
@@ -26,6 +27,17 @@ w.fetch=async(input,init={})=>{const url=String(input),u=new URL(url);requests.p
 };
 w.eval(app);const $=s=>w.document.querySelector(s);
 await wait(()=>w.document.querySelectorAll('.property-card').length===12);
+// Compare selections persist locally, cap at three, and fetch only published listings.
+const compare=()=>w.document.querySelectorAll('[data-compare]');
+compare()[0].focus();compare()[0].click();assert.equal(w.document.activeElement.dataset.compare,data[0].id);
+$('#compare-open').click();assert.match($('#connection-notice').textContent,/عقارين/);
+compare()[1].click();compare()[2].click();compare()[3].click();assert.match($('#connection-notice').textContent,/3 عقارات/);
+assert.deepEqual(JSON.parse(w.localStorage.getItem('mison:compare')),data.slice(0,3).map(x=>x.id));
+$('#compare-open').click();await wait(()=>$('#compare-content table'));assert.equal($('#compare-dialog').open,true);
+assert.match($('#compare-content').textContent,/Listing 1/);assert.match($('#compare-content').textContent,/Listing 3/);
+const comparisonUrl=new URL(requests.filter(x=>x.includes('/rest/v1/properties') && x.includes('id=in.')).at(-1));assert.equal(comparisonUrl.searchParams.get('status'),'eq.published');
+$('#compare-dialog [data-close]').click();assert.equal($('#compare-content').textContent,'');
+$('#compare-clear').click();assert.equal($('#compare-bar').hidden,true);assert.equal(w.document.activeElement,$('#favorites-button'));assert.equal(w.localStorage.getItem('mison:compare'),null);
 assert.equal($('#load-more').hidden,false);let url=new URL(requests.find(x=>x.includes('/rest/v1/properties')));
 assert.equal(url.searchParams.get('limit'),'13');assert.match(url.searchParams.get('order'),/id\.asc/);
 const favorite=$('[data-fav]');favorite.focus();favorite.click();assert.equal(w.document.activeElement.dataset.fav,data[0].id,'keyboard focus survives card update');assert.deepEqual(JSON.parse(w.localStorage.getItem('mison:guestFavorites')),[data[0].id]);
