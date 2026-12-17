@@ -53,7 +53,7 @@
   "redirects": [
     {
       "source": "/admin",
-      "destination": "/platform/admin/dashboard/",
+      "destination": "/platform/admin/",
       "permanent": false
     }
   ]
