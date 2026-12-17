@@ -98,3 +98,9 @@ dialog{border-radius:18px}.detail-actions button{white-space:normal}#copy-link-m
 .auth-dialog .social-signins{margin:0 0 6px}.auth-dialog .social-button{min-height:54px;border-radius:11px;background:#fff;font-size:14px}
 .auth-dialog .social-button:disabled{opacity:.65;cursor:not-allowed}.auth-dialog .social-status{margin:8px 2px;color:#7d6b53;line-height:1.7}
 .email-alternative{margin-top:20px;padding-top:17px;border-top:1px solid #e1e9e0}.email-alternative summary{color:#46675c;font-size:12px;font-weight:700;cursor:pointer}.email-alternative #auth-form{margin-top:18px}
+
+/* Visitor accounts are paused; the administrator entry remains separate. */
+#account-button[hidden],#mobile-account[hidden]{display:none!important}
+@media(max-width:600px){.mobile-dock{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.guest-post-note{padding:12px 16px;background:#f4f8f3;color:#49685a;font-size:12px;line-height:1.8;border-radius:10px}
+.guest-favorites-note{color:#6b8378;font-size:11px;margin:8px 0 18px}

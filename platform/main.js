@@ -56,6 +56,12 @@ Object.assign(translations, {
   viewMap:['عرض الموقع على الخريطة','Voir sur la carte','View location on map'],
   authTitle:['تسجيل الدخول بسهولة','Connectez-vous simplement','Sign in easily'],
   authIntro:['اختر الطريقة المناسبة لك لإدارة إعلاناتك ومفضّلتك.','Choisissez une méthode pour gérer vos annonces et favoris.','Choose how to manage your listings and favorites.'],
+  guestFavoritesNote:['تُحفظ مفضلة الزوار في هذا المتصفح فقط.','Les favoris des visiteurs sont enregistrés uniquement sur ce navigateur.','Visitor favorites are saved only in this browser.'],
+  guestPostNote:['الإعلان للمراجعة قبل النشر. احتفظ ببياناتك على هذا الجهاز؛ قد لا يمكن استعادة الإعلان عند فقدانها. للتعديل تواصل مع الإدارة.','Votre annonce sera vérifiée. Conservez les données de ce navigateur : elles peuvent être perdues. Pour modifier une annonce, contactez l’administration.','Your listing will be reviewed. Keep this browser’s data; access may be lost if it is cleared. Contact the administrator to make changes.'],
+  guestUnavailable:['النشر للزوار غير متاح مؤقتاً حتى تكتمل إعدادات الحماية.','La publication sans compte est temporairement indisponible pendant la configuration de sécurité.','Guest posting is temporarily unavailable while security is configured.'],
+  guestStartError:['تعذر بدء جلسة الزائر. يرجى المحاولة لاحقاً.','Impossible de démarrer la session visiteur. Réessayez plus tard.','Could not start a guest session. Please try again later.'],
+  guestPhotoError:['تعذر تأكيد رفع الصور. قد يكون الإعلان غير مكتمل؛ تواصل مع الإدارة قبل إعادة الإرسال.','Le transfert des photos n’a pas pu être confirmé. Contactez l’administration avant de réessayer.','Photo upload could not be confirmed. Contact the administrator before resubmitting.'],
+  guestPostError:['تعذر تأكيد إرسال الإعلان. تواصل مع الإدارة قبل إعادة الإرسال لتجنب التكرار.','L’envoi n’a pas pu être confirmé. Contactez l’administration avant de réessayer pour éviter les doublons.','Submission could not be confirmed. Contact the administrator before resubmitting to avoid duplicates.'],
   googleIntro:['تابع باستخدام حساب Google أو Facebook دون كلمة سر أو رابط بريد.','Connectez-vous avec Google ou Facebook, sans mot de passe ni lien par e-mail.','Continue with Google or Facebook without a password or email link.'],
   emailAlternative:['خيار آخر: رابط البريد الإلكتروني','Autre option : lien par e-mail','Another option: email link'],
   googleSignIn:['المتابعة باستخدام Google','Continuer avec Google','Continue with Google'],
@@ -179,7 +185,8 @@ async function load() {
   await attachPhotos(properties); if(version === loadVersion) render();
 }
 async function loadFavorites() {
-  if (!client || !session) { favoriteIds = new Set(); render(); return true; }
+  if (!session || session.user.is_anonymous) { try {const ids=JSON.parse(localStorage.getItem('mison:guestFavorites') || '[]'); favoriteIds=new Set(Array.isArray(ids) ? ids.filter(id=>typeof id==='string' && /^[0-9a-f-]{36}$/i.test(id)).slice(0,100) : []);} catch {favoriteIds=new Set();} render(); return true; }
+  if (!client) { favoriteIds = new Set(); render(); return true; }
   const userId = session.user.id;
   const { data, error } = await client.from('property_favorites').select('property_id');
   if (!session || session.user.id !== userId) return false;
@@ -188,7 +195,12 @@ async function loadFavorites() {
 }
 async function toggleFavorite(id) {
   if (!client) { notice(t('notConfigured')); return; }
-  if (!session) { show('#auth-dialog'); return; }
+  if (!session || session.user.is_anonymous) {
+    const next=new Set(favoriteIds); next.has(id) ? next.delete(id) : next.add(id);
+    if(next.size>100){notice(t('favError'));return;}
+    try {localStorage.setItem('mison:guestFavorites',JSON.stringify([...next]));} catch {notice(t('favError'));return;}
+    favoriteIds=next; if(onlyFavorites) await load(); else render(); return;
+  }
   if (pendingFavorites.has(id)) return;
   pendingFavorites.add(id);
   const wasFavorite = favoriteIds.has(id), userId=session.user.id;
@@ -232,7 +244,7 @@ $('#detail-content').addEventListener('click',async e=>{
 let reportingProperty=null, reportingBusy=false;
 $('#detail-content').addEventListener('click',e=>{
  const button=e.target.closest('[data-report]');if(!button||!config.reportsEnabled)return;
- $('#detail-dialog').close();if(!client||!session){show('#auth-dialog');return;}
+ $('#detail-dialog').close();if(!client||!session){notice(t('guestUnavailable'));return;}
  reportingProperty=button.dataset.report;$('#report-form').reset();$('#report-message').textContent='';show('#report-dialog');
 });
 $('#report-form').addEventListener('submit',async e=>{
@@ -293,13 +305,13 @@ $('#reset-search').addEventListener('click',resetSearch);
 $('#view-all').addEventListener('click',resetSearch);
 $('#empty-reset').addEventListener('click',resetSearch);
 document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{ $('#search-form').reset(); syncQuickDeal(); $('#sort').value='newest'; onlyFavorites=false; $('#favorites-button').setAttribute('aria-pressed','false'); $('#search-type').value=button.dataset.category; load(); document.getElementById('properties').scrollIntoView({behavior:'smooth'}); }));
-$('#favorites-button').addEventListener('click',async()=>{ if(!client){notice(t('notConfigured'));return;} if(!session){show('#auth-dialog');return;} const button=$('#favorites-button'); button.disabled=true; try { if(!onlyFavorites && !await loadFavorites()) return; if(!session) return; onlyFavorites=!onlyFavorites; button.setAttribute('aria-pressed',String(onlyFavorites)); await load(); } finally { button.disabled=false; } });
+$('#favorites-button').addEventListener('click',async()=>{ if(!client){notice(t('notConfigured'));return;} const button=$('#favorites-button'); button.disabled=true; try { if(!onlyFavorites && !await loadFavorites()) return; onlyFavorites=!onlyFavorites; button.setAttribute('aria-pressed',String(onlyFavorites)); await load(); } finally { button.disabled=false; } });
 $('#listings').addEventListener('click',e=>{const fav=e.target.closest('[data-fav]'); const item=e.target.closest('[data-detail]'); if(fav) toggleFavorite(fav.dataset.fav); if(item) detail(item.dataset.detail);});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));
 if(config.alertsEnabled){$('#alert-search-controls').hidden=false;$('#account-alerts').hidden=false;}
 let alertsVersion=0,searchBusy=false;
 $('#save-search').addEventListener('click',async()=>{
- if(!client){notice(t('notConfigured'));return;}if(!session){show('#auth-dialog');return;}if(searchBusy)return;
+ if(!client){notice(t('notConfigured'));return;}if(!session){notice(t('guestUnavailable'));return;}if(searchBusy)return;
  const price=$('#search-max').value,amount=price?Number(price):null,userId=session.user.id;
  if(amount!==null&&(!Number.isSafeInteger(amount)||amount<1||amount>9000000000000000)){$('#save-search-message').textContent=t('searchFailure');return;}
  searchBusy=true;$('#save-search').disabled=true;
@@ -315,7 +327,7 @@ async function loadSearchAlerts(){
 $('#remove-search').addEventListener('click',async()=>{if(!client||!session||searchBusy)return;const userId=session.user.id;searchBusy=true;$('#remove-search').disabled=true;try{const {error}=await client.rpc('remove_property_search');if(!session||session.user.id!==userId)return;if(error)throw error;alertsVersion++;$('#alerts-list').replaceChildren();$('#alerts-message').textContent=t('searchRemoved');}catch{if(session&&session.user.id===userId)$('#alerts-message').textContent=t('alertsFailure');}finally{searchBusy=false;$('#remove-search').disabled=false;}});
 $('#account-button').addEventListener('click',()=>{if(!client){notice(t('notConfigured'));return;} if(session){show('#account-dialog'); loadMyListings();if(config.alertsEnabled)loadSearchAlerts();} else show('#auth-dialog');});
 $('#sign-out').addEventListener('click',async()=>{ const {error}=await client.auth.signOut(); if(error) $('#account-message').textContent=t('authError'); else $('#account-dialog').close(); });
-function openNewPost() { if(!client){notice(t('notConfigured'));return;} if(!session){show('#auth-dialog');return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
+function openNewPost() { if(!client){notice(t('notConfigured'));return;} if(!session && !config.guestPostingEnabled){notice(t('guestUnavailable'));return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
 $('#post-button').addEventListener('click',openNewPost);
 $('#owner-post').addEventListener('click',openNewPost);
 $('#account-add').addEventListener('click',()=>{ $('#account-dialog').close(); openNewPost(); });
@@ -517,7 +529,7 @@ async function preparePhoto(file) {
   } finally {bitmap.close();}
 }
 $('#post-form').addEventListener('submit',async e=>{
-  e.preventDefault(); if(!client || !session) return;
+  e.preventDefault(); if(!client || (!session && !config.guestPostingEnabled)) return;
   const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#post-message');
   if(button.disabled || !form.reportValidity()) return;
   const files=editingId ? [] : [...selectedPhotos];
@@ -529,6 +541,7 @@ $('#post-form').addEventListener('submit',async e=>{
   if(!data.neighbourhood) data.neighbourhood=null;
   button.disabled=true; msg.textContent=t('saving'); let created=false, failed=false, prepared=[];
   try {
+    if(!session){const existing=await client.auth.getSession(); if(existing.error){msg.textContent=t('guestStartError');return;} session=existing.data.session; if(!session){const result=await client.auth.signInAnonymously(); if(result.error || !result.data.session){msg.textContent=t('guestStartError');return;} session=result.data.session;}}
     if(files.length){try {prepared=await Promise.all(files.map(preparePhoto));} catch {msg.textContent=t('photoPrepareError');return;}}
     if(editingId){ const result=await client.from('properties').update(data).eq('id',editingId).eq('owner_id',session.user.id).eq('status','pending').select('id').maybeSingle(); if(result.error || !result.data) throw result.error || new Error('not editable'); editingId=null; form.reset(); options($('#post-type'),false); translate(); msg.textContent=t('saved'); }
     else if(prepared.length){
@@ -537,9 +550,10 @@ $('#post-form').addEventListener('submit',async e=>{
       const finished=await client.rpc('finish_property_photos',{property_id:result.data.id}); if(finished.error) throw finished.error;
       form.reset();resetPhotoSelection();options($('#post-type'),false);updatePostIndicators();msg.textContent=t('sent');
     } else { const {error}=await client.from('properties').insert(data); if(error) throw error; form.reset(); resetPhotoSelection(); options($('#post-type'),false); updatePostIndicators(); msg.textContent=t('sent'); }
-  } catch { failed=true; msg.textContent=t(created ? 'photoUploadError' : 'postError'); } finally {button.disabled=failed;}
+  } catch { failed=true; msg.textContent=t(session?.user?.is_anonymous ? (created ? 'guestPhotoError' : 'guestPostError') : (created ? 'photoUploadError' : 'postError')); } finally {button.disabled=failed;}
 });
 translate();
+if(client && new URLSearchParams(location.search).get('admin')==='signin') show('#auth-dialog');
 if(client){
   client.auth.getSession().then(({data})=>{session=data.session; translate(); loadFavorites();
     try {if(session && sessionStorage.getItem('mison:passwordRecovery')===session.user.id) openPassword(true);} catch {}

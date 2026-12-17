@@ -100,8 +100,13 @@ assert.match(w.document.querySelector('a[href^="https://wa.me/25377123456?"]').h
 assert.ok(w.document.querySelector('a[href^="https://wa.me/?text="]'),'sharing remains distinct from direct contact');
 w.document.querySelector('[data-close="detail-dialog"]').click();
 w.document.querySelector('[data-fav]').click();
-assert.equal(w.document.querySelector('#auth-dialog').open,true,'favorites require authentication');
-w.document.querySelector('[data-close=auth-dialog]').click();w.document.querySelector('#mobile-post').click();assert.equal(w.document.querySelector('#auth-dialog').open,true,'mobile post follows the same sign-in gate');
+assert.equal(w.document.querySelector('#auth-dialog').open,false,'favorites do not open a public sign-in');
+w.document.querySelector('#mobile-post').click();assert.equal(w.document.querySelector('#auth-dialog').open,false,'mobile post does not open sign-in');
+assert.match(w.document.querySelector('#connection-notice').textContent,/النشر للزوار غير متاح/);
+assert.equal(w.document.querySelector('#account-button').hidden,true);
+assert.equal(w.document.querySelector('#mobile-account').hidden,true);
+assert.equal(w.document.querySelector('#favorites-button').hidden,false);
+assert.deepEqual(JSON.parse(w.localStorage.getItem('mison:guestFavorites')),[record.id]);
 
 w.document.querySelector('[data-quick-deal=rent]').click();assert.equal(w.document.querySelector('#search-transaction').value,'rent');assert.equal(w.document.querySelector('[data-quick-deal=rent]').getAttribute('aria-pressed'),'true');await wait(()=>requests.some(url=>url.includes('transaction_type=eq.rent')));
 w.document.querySelector('#search-transaction').value='sale';w.document.querySelector('#search-transaction').dispatchEvent(new w.Event('change'));assert.equal(w.document.querySelector('[data-quick-deal=sale]').getAttribute('aria-pressed'),'true');

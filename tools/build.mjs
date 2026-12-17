@@ -100,8 +100,10 @@ const reportsEnabled = env.MISON_ENABLE_REPORTS === 'true';
 const alertsEnabled = env.MISON_ENABLE_ALERTS === 'true';
 const engagementEnabled = env.MISON_ENABLE_ENGAGEMENT === 'true';
 const servicesEnabled = env.MISON_ENABLE_SERVICES === 'true';
-if ((signupEnabled || passwordResetEnabled || googleEnabled || facebookEnabled || microsoftEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+// Anonymous posting is intentionally opt-in until abuse protections and the provider are configured.
+const guestPostingEnabled = env.MISON_ENABLE_GUEST_POSTING === 'true';
+if ((signupEnabled || passwordResetEnabled || googleEnabled || facebookEnabled || microsoftEnabled || guestPostingEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
