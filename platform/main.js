@@ -91,6 +91,9 @@ Object.assign(translations, {
   loadMoreError:['تعذر تحميل المزيد. حاول مرة أخرى.','Impossible de charger plus de biens. Réessayez.','Could not load more properties. Try again.'],
   guestFavoritesNote:['تُحفظ مفضلة الزوار في هذا المتصفح فقط.','Les favoris des visiteurs sont enregistrés uniquement sur ce navigateur.','Visitor favorites are saved only in this browser.'],
   guestPostNote:['الإعلان للمراجعة قبل النشر. احتفظ ببياناتك على هذا الجهاز؛ قد لا يمكن استعادة الإعلان عند فقدانها. للتعديل تواصل مع الإدارة.','Votre annonce sera vérifiée. Conservez les données de ce navigateur : elles peuvent être perdues. Pour modifier une annonce, contactez l’administration.','Your listing will be reviewed. Keep this browser’s data; access may be lost if it is cleared. Contact the administrator to make changes.'],
+  captchaPrompt:['أكمل التحقق الأمني قبل المتابعة.','Terminez la vérification de sécurité avant de continuer.','Complete the security check before continuing.'],
+  captchaRequired:['يرجى إكمال التحقق الأمني ثم المحاولة مجدداً.','Terminez la vérification de sécurité, puis réessayez.','Please complete the security check and try again.'],
+  captchaLoadError:['تعذر تحميل التحقق الأمني. تحقق من الاتصال وأعد فتح النافذة للمحاولة مجدداً.','Vérification indisponible. Vérifiez votre connexion et rouvrez la fenêtre.','Security check could not load. Check your connection and reopen the window.'],
   guestUnavailable:['النشر للزوار غير متاح مؤقتاً حتى تكتمل إعدادات الحماية.','La publication sans compte est temporairement indisponible pendant la configuration de sécurité.','Guest posting is temporarily unavailable while security is configured.'],
   guestStartError:['تعذر بدء جلسة الزائر. يرجى المحاولة لاحقاً.','Impossible de démarrer la session visiteur. Réessayez plus tard.','Could not start a guest session. Please try again later.'],
   guestPhotoError:['تعذر تأكيد رفع الصور. قد يكون الإعلان غير مكتمل؛ تواصل مع الإدارة قبل إعادة الإرسال.','Le transfert des photos n’a pas pu être confirmé. Contactez l’administration avant de réessayer.','Photo upload could not be confirmed. Contact the administrator before resubmitting.'],
@@ -194,7 +197,40 @@ function translate() {
   if (!client) { $('#connection-notice').hidden = false; $('#connection-notice').textContent = t('notConfigured'); }
   render();
 }
-function show(id) { const dialog = $(id); if (!dialog.open) dialog.showModal(); }
+// CAPTCHA protects Supabase Auth, not the property API. Server-side policies and quotas remain necessary.
+let captchaScriptPromise=null;
+const captchaWidgets={};
+function loadCaptchaScript() {
+  if(window.turnstile?.render) return Promise.resolve();
+  if(captchaScriptPromise) return captchaScriptPromise;
+  captchaScriptPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;
+    script.onload=()=>window.turnstile?.render?resolve():reject(new Error('captcha unavailable'));
+    script.onerror=()=>{script.remove();reject(new Error('captcha unavailable'));};
+    document.head.append(script);
+  }).catch(error=>{captchaScriptPromise=null;throw error;});
+  return captchaScriptPromise;
+}
+async function initCaptcha(kind) {
+  if(!config.turnstileSiteKey || captchaWidgets[kind]) return;
+  const wrap=$(`#${kind}-captcha-wrap`), target=$(`#${kind}-captcha`); wrap.hidden=false;
+  try {
+    await loadCaptchaScript();
+    if(captchaWidgets[kind]) return;
+    const state={id:null,token:''};captchaWidgets[kind]=state;
+    state.id=window.turnstile.render(target,{sitekey:config.turnstileSiteKey,callback:token=>{state.token=token;},'expired-callback':()=>{state.token='';},'error-callback':()=>{state.token='';$(`#${kind}-message`).textContent=t('captchaLoadError');}});
+  } catch {delete captchaWidgets[kind];$(`#${kind}-message`).textContent=t('captchaLoadError');}
+}
+function resetCaptcha(kind) {
+  const state=captchaWidgets[kind]; if(!state) return; state.token='';
+  try {window.turnstile.reset(state.id);} catch { /* Reopen the form if the widget cannot reset. */ }
+}
+function captchaToken(kind) {return captchaWidgets[kind]?.token || '';}
+function show(id) {
+  const dialog=$(id); if(!dialog.open) dialog.showModal();
+  const kind=id==='#post-dialog'?'post':id==='#auth-dialog'?'auth':id==='#password-dialog'?'password':null;
+  if(kind && config.turnstileSiteKey && (kind!=='post' || !session) && (kind!=='auth' || $('.email-alternative').open) && (kind!=='password' || !recoveryMode)) void initCaptcha(kind);
+}
 function notice(message) { const el = $('#connection-notice'); el.hidden = !message; el.textContent = message || ''; }
 function authNotice(message) { const el = $('#auth-status'); el.hidden = !message; el.textContent = message || ''; }
 function formatPrice(price) { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DJ' : lang === 'fr' ? 'fr-DJ' : 'en-US').format(price) + ' DJF'; }
@@ -430,7 +466,7 @@ async function loadSearchAlerts(){
 $('#remove-search').addEventListener('click',async()=>{if(!client||!session||searchBusy)return;const userId=session.user.id;searchBusy=true;$('#remove-search').disabled=true;try{const {error}=await client.rpc('remove_property_search');if(!session||session.user.id!==userId)return;if(error)throw error;alertsVersion++;$('#alerts-list').replaceChildren();$('#alerts-message').textContent=t('searchRemoved');}catch{if(session&&session.user.id===userId)$('#alerts-message').textContent=t('alertsFailure');}finally{searchBusy=false;$('#remove-search').disabled=false;}});
 $('#account-button').addEventListener('click',()=>{if(!client){notice(t('notConfigured'));return;} if(session){show('#account-dialog'); loadMyListings();if(config.alertsEnabled)loadSearchAlerts();} else show('#auth-dialog');});
 $('#sign-out').addEventListener('click',async()=>{ const {error}=await client.auth.signOut(); if(error) $('#account-message').textContent=t('authError'); else $('#account-dialog').close(); });
-function openNewPost() { if(!client || (!session && !config.guestPostingEnabled)){notice(t(client?'guestUnavailable':'notConfigured')); $('#connection-notice').scrollIntoView({behavior:'smooth',block:'center'});return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
+function openNewPost() { $('#post-captcha-wrap').hidden=Boolean(session) || !config.turnstileSiteKey; if(!client || (!session && !config.guestPostingEnabled)){notice(t(client?'guestUnavailable':'notConfigured')); $('#connection-notice').scrollIntoView({behavior:'smooth',block:'center'});return;} editingId=null; $('#post-form').reset(); resetPhotoSelection(); $('#post-form [type=submit]').disabled=false; $('#post-dialog').scrollTop=0; options($('#post-type'),false); $('#post-message').textContent=''; translate(); show('#post-dialog'); }
 $('#post-button').addEventListener('click',openNewPost);
 $('#owner-post').addEventListener('click',openNewPost);
 $('#account-add').addEventListener('click',()=>{ $('#account-dialog').close(); openNewPost(); });
@@ -467,14 +503,16 @@ async function sendMagicLink() {
   if (!client || !config.signupEnabled || !config.authRedirectUrl || sendingMagicLink) return;
   const form=$('#auth-form'), button=form.querySelector('[type=submit]'), msg=$('#auth-message');
   if(!form.reportValidity()) return;
+  if(config.turnstileSiteKey && !captchaToken('auth')) {msg.textContent=t('captchaRequired');void initCaptcha('auth');return;}
   sendingMagicLink=true; button.disabled=true; msg.textContent=t('magicSending');
   try {
-    const {error}=await client.auth.signInWithOtp({email:form.elements.email.value.trim(),options:{emailRedirectTo:config.authRedirectUrl,shouldCreateUser:true}});
+    const {error}=await client.auth.signInWithOtp({email:form.elements.email.value.trim(),options:{emailRedirectTo:config.authRedirectUrl,shouldCreateUser:true,...(config.turnstileSiteKey?{captchaToken:captchaToken('auth')}:{})}});
     if(error) throw error;
     msg.textContent=t('magicSent');
   } catch {msg.textContent=t('magicError');}
-  finally {sendingMagicLink=false; button.disabled=!client || !config.signupEnabled || !config.authRedirectUrl;}
+  finally {if(config.turnstileSiteKey)resetCaptcha('auth');sendingMagicLink=false; button.disabled=!client || !config.signupEnabled || !config.authRedirectUrl;}
 }
+$('.email-alternative').addEventListener('toggle',e=>{if(e.currentTarget.open && config.turnstileSiteKey) void initCaptcha('auth');});
 $('#auth-form').addEventListener('submit',e=>{e.preventDefault();sendMagicLink();});
 async function socialSignIn(provider) {
   const enabled=provider === 'google' ? config.googleEnabled : provider === 'facebook' ? config.facebookEnabled : provider === 'azure' ? config.microsoftEnabled : false;
@@ -507,17 +545,18 @@ $('#password-form').addEventListener('submit',async e=>{
   const form=e.currentTarget, button=form.querySelector('[type=submit]'), msg=$('#password-message');
   if (!form.reportValidity()) return;
   if(form.elements.new_password.value!==form.elements.confirm_password.value) {msg.textContent=t('passwordsMismatch');return;}
+  if(!recoveryMode && config.turnstileSiteKey && !captchaToken('password')) {msg.textContent=t('captchaRequired');void initCaptcha('password');return;}
   button.disabled=true; msg.textContent=t('saving');
   try {
     if (!recoveryMode) {
       const userId=session.user.id, email=session.user.email;
-      const {data,error}=await client.auth.signInWithPassword({email,password:form.elements.current_password.value});
+      const {data,error}=await client.auth.signInWithPassword({email,password:form.elements.current_password.value,...(config.turnstileSiteKey?{options:{captchaToken:captchaToken('password')}}:{})});
       if (error || !data.session || data.session.user.id !== userId) throw error || new Error('Verification failed');
     }
     const {error}=await client.auth.updateUser({password:form.elements.new_password.value}); if(error) throw error;
     form.reset(); recoveryMode=false; try {sessionStorage.removeItem('mison:passwordRecovery');} catch {}
     $('#password-dialog').close(); authNotice(t('passwordSaved'));
-  } catch { msg.textContent=t('passwordError'); } finally {button.disabled=false;}
+  } catch { msg.textContent=t('passwordError'); } finally {if(config.turnstileSiteKey && !recoveryMode)resetCaptcha('password');button.disabled=false;}
 });
 $('#sign-out-others').addEventListener('click',async e=>{
   if(!client || !session) return; const button=e.currentTarget; button.disabled=true;
@@ -666,7 +705,11 @@ $('#post-form').addEventListener('submit',async e=>{
   if(!data.neighbourhood) data.neighbourhood=null;
   button.disabled=true; msg.textContent=t('saving'); let created=false, failed=false, prepared=[];
   try {
-    if(!session){const existing=await client.auth.getSession(); if(existing.error){msg.textContent=t('guestStartError');return;} session=existing.data.session; if(!session){const result=await client.auth.signInAnonymously(); if(result.error || !result.data.session){msg.textContent=t('guestStartError');return;} session=result.data.session;}}
+    if(!session){const existing=await client.auth.getSession(); if(existing.error){msg.textContent=t('guestStartError');return;} session=existing.data.session; if(!session){
+      if(!config.turnstileSiteKey || !captchaToken('post')) {msg.textContent=t('captchaRequired');void initCaptcha('post');return;}
+      let result;try {result=await client.auth.signInAnonymously({options:{captchaToken:captchaToken('post')}});} finally {resetCaptcha('post');}
+      if(result.error || !result.data.session){msg.textContent=t('guestStartError');return;} session=result.data.session;
+    }}
     if(files.length){try {prepared=await Promise.all(files.map(preparePhoto));} catch {msg.textContent=t('photoPrepareError');return;}}
     if(editingId){ const result=await client.from('properties').update(data).eq('id',editingId).eq('owner_id',session.user.id).eq('status','pending').select('id').maybeSingle(); if(result.error || !result.data) throw result.error || new Error('not editable'); editingId=null; form.reset(); options($('#post-type'),false); translate(); msg.textContent=t('saved'); }
     else if(prepared.length){
