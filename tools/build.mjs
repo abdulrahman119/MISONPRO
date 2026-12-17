@@ -102,8 +102,11 @@ const engagementEnabled = env.MISON_ENABLE_ENGAGEMENT === 'true';
 const servicesEnabled = env.MISON_ENABLE_SERVICES === 'true';
 // Anonymous posting is intentionally opt-in until abuse protections and the provider are configured.
 const guestPostingEnabled = env.MISON_ENABLE_GUEST_POSTING === 'true';
+const turnstileSiteKey = String(env.MISON_TURNSTILE_SITE_KEY || '').trim();
+if(turnstileSiteKey && !/^[A-Za-z0-9_-]{10,100}$/.test(turnstileSiteKey)) throw new Error('MISON_TURNSTILE_SITE_KEY must be a public Turnstile site key.');
+if(guestPostingEnabled && !turnstileSiteKey) throw new Error('Guest posting requires a Turnstile site key and server-side abuse protections.');
 if ((signupEnabled || passwordResetEnabled || googleEnabled || facebookEnabled || microsoftEnabled || guestPostingEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, turnstileSiteKey, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');

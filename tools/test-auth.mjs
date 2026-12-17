@@ -29,6 +29,7 @@ function setup(url='https://preview.example.invalid/platform/', enabled=true, so
  const dom=new JSDOM(html,{url,runScripts:'outside-only',virtualConsole:console}); const w=dom.window;
  w.MISON_CONFIG={url:'https://example.supabase.co',key:'sb_publishable_example',signupEnabled:enabled,passwordResetEnabled:enabled,authRedirectUrl:enabled?redirect:'',googleEnabled:social,facebookEnabled:social,microsoftEnabled:social,...overrides};
  w.oauthCalls=[];w.oauthUrls=[];
+ if(overrides.turnstileSiteKey){w.widgets={};w.turnstile={render(el,opts){w.widgets[el.id]=opts;return el.id;},reset(id){w.widgets[id]?.['expired-callback']();}};}
  w.Headers=Headers;w.Request=Request;w.Response=Response;w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
  w.HTMLElement.prototype.scrollIntoView=()=>{};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;}; w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
@@ -76,6 +77,35 @@ assert.equal(Object.hasOwn(body,'password'),false);
 assert.equal(w.document.querySelector('#auth-dialog').open,true,'requesting a link does not authenticate the user');
 assert.equal(calls.some(c=>c.url.includes('/auth/v1/token')),false,'no password token is sent for login');
 otpFails=true;submit(w,'#auth-form');await wait(()=>w.document.querySelector('#auth-message').textContent.includes('تعذّر'));otpFails=false;
+
+// Global Supabase CAPTCHA must not lock administrators out of the email login.
+const protectedAuth=setup(undefined,true,false,{turnstileSiteKey:'site_key_example'});
+protectedAuth.document.querySelector('#account-button').click();
+protectedAuth.document.querySelector('.email-alternative').open=true;
+await wait(()=>protectedAuth.widgets['auth-captcha']);
+protectedAuth.document.querySelector('#auth-form').elements.email.value=user.email;
+const beforeOtp=calls.filter(c=>c.url.includes('/auth/v1/otp')).length;
+submit(protectedAuth,'#auth-form');assert.match(protectedAuth.document.querySelector('#auth-message').textContent,/التحقق الأمني/);
+assert.equal(calls.filter(c=>c.url.includes('/auth/v1/otp')).length,beforeOtp);
+protectedAuth.widgets['auth-captcha'].callback('admin-captcha-token');submit(protectedAuth,'#auth-form');
+await wait(()=>calls.filter(c=>c.url.includes('/auth/v1/otp')).length===beforeOtp+1);
+assert.equal(JSON.parse(calls.filter(c=>c.url.includes('/auth/v1/otp')).at(-1).body).gotrue_meta_security.captcha_token,'admin-captcha-token');
+await wait(()=>protectedAuth.document.querySelector('#auth-message').textContent.includes('إذا أمكن'));
+submit(protectedAuth,'#auth-form');assert.match(protectedAuth.document.querySelector('#auth-message').textContent,/التحقق الأمني/,'used token is cleared');
+
+// Password reauthentication also sends the CAPTCHA token when enabled.
+const protectedPassword=setup(`https://preview.example.invalid/platform/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&token_type=bearer&type=magiclink`,true,false,{turnstileSiteKey:'site_key_example'});
+await wait(()=>protectedPassword.document.querySelector('#account-button').textContent.includes('حسابي'));
+protectedPassword.document.querySelector('#account-button').click();protectedPassword.document.querySelector('#change-password').click();
+await wait(()=>protectedPassword.widgets['password-captcha']);
+const secureForm=protectedPassword.document.querySelector('#password-form');secureForm.elements.current_password.value='existing';secureForm.elements.new_password.value='new-passphrase';secureForm.elements.confirm_password.value='new-passphrase';
+const beforePasswordCalls=calls.filter(c=>c.url.includes('/auth/v1/token')).length;
+submit(protectedPassword,'#password-form');assert.match(protectedPassword.document.querySelector('#password-message').textContent,/التحقق الأمني/);
+assert.equal(calls.filter(c=>c.url.includes('/auth/v1/token')).length,beforePasswordCalls);
+protectedPassword.widgets['password-captcha'].callback('password-captcha-token');allowCurrentPassword=true;submit(protectedPassword,'#password-form');
+await wait(()=>calls.filter(c=>c.url.includes('/auth/v1/token')).length===beforePasswordCalls+1);
+assert.equal(JSON.parse(calls.filter(c=>c.url.includes('/auth/v1/token')).at(-1).body).gotrue_meta_security.captcha_token,'password-captcha-token');
+await wait(()=>!protectedPassword.document.querySelector('#password-dialog').open);allowCurrentPassword=false;passwordUpdated=false;
 
 // Each provider is independently gated, so enabling Facebook cannot expose Google.
 const facebookOnly=setup(undefined,true,true,{googleEnabled:false,facebookEnabled:true});
