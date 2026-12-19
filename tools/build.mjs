@@ -57,7 +57,7 @@ for (const f of FILES) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 /* New platform remains separate from the existing homepage until launch review. */
 const platformOut = path.join(OUT, 'platform');
 fs.mkdirSync(platformOut, { recursive: true });
-for (const f of ['index.html', 'style.css', 'redesign.css', 'coastal.css', 'atelier.css', 'reference-design.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
+for (const f of ['index.html', 'style.css', 'redesign.css', 'coastal.css', 'atelier.css', 'reference-design.css', 'experience.css', 'new-home.css']) fs.copyFileSync(path.join(ROOT, 'platform', f), path.join(platformOut, f));
 fs.cpSync(path.join(ROOT, 'platform', 'assets'), path.join(platformOut, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'leaflet.css'), path.join(platformOut, 'leaflet.css'));
 fs.cpSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'images'), path.join(platformOut, 'images'), {recursive:true});
@@ -72,7 +72,7 @@ for(const file of ['index.html','admin.css']) fs.copyFileSync(path.join(ROOT,'pl
 await build({entryPoints:[path.join(ROOT,'platform','admin','dashboard','main.js')],outfile:path.join(dashboardOut,'admin.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const servicesOut=path.join(platformOut,'services');
 fs.mkdirSync(servicesOut,{recursive:true});
-for(const file of ['index.html','services.css']) fs.copyFileSync(path.join(ROOT,'platform','services',file),path.join(servicesOut,file));
+for(const file of ['index.html','services.css','services-new.css']) fs.copyFileSync(path.join(ROOT,'platform','services',file),path.join(servicesOut,file));
 await build({entryPoints:[path.join(ROOT,'platform','services','main.js')],outfile:path.join(servicesOut,'services.js'),bundle:true,minify:true,platform:'browser',target:['es2020']});
 const supabaseUrl = String(env.MISON_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const supabaseKey = String(env.MISON_SUPABASE_PUBLISHABLE_KEY || '').trim();
@@ -106,7 +106,12 @@ const turnstileSiteKey = String(env.MISON_TURNSTILE_SITE_KEY || '').trim();
 if(turnstileSiteKey && !/^[A-Za-z0-9_-]{10,100}$/.test(turnstileSiteKey)) throw new Error('MISON_TURNSTILE_SITE_KEY must be a public Turnstile site key.');
 if(guestPostingEnabled && !turnstileSiteKey) throw new Error('Guest posting requires a Turnstile site key and server-side abuse protections.');
 if ((signupEnabled || passwordResetEnabled || googleEnabled || facebookEnabled || microsoftEnabled || guestPostingEnabled) && (!authRedirectUrl || !supabaseUrl || !supabaseKey)) throw new Error('Auth flows require Supabase configuration and an explicitly configured MISON_AUTH_REDIRECT_URL.');
-fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify({ url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, turnstileSiteKey, authRedirectUrl }).replace(/</g, '\\u003c') + ';\n');
+const designPreviewOnly = env.MISON_DESIGN_PREVIEW === 'true';
+// A design-only preview must not accidentally expose the connected database or allow writes.
+const publicConfig = designPreviewOnly
+  ? {designPreviewOnly: true, url: '', key: '', signupEnabled: false, passwordResetEnabled: false, googleEnabled: false, facebookEnabled: false, microsoftEnabled: false, reportsEnabled: false, alertsEnabled: false, engagementEnabled: false, servicesEnabled: false, guestPostingEnabled: false, turnstileSiteKey: '', authRedirectUrl: ''}
+  : {designPreviewOnly: false, url: supabaseUrl, key: supabaseKey, signupEnabled, passwordResetEnabled, googleEnabled, facebookEnabled, microsoftEnabled, reportsEnabled, alertsEnabled, engagementEnabled, servicesEnabled, guestPostingEnabled, turnstileSiteKey, authRedirectUrl};
+fs.writeFileSync(path.join(platformOut, 'config.js'), 'window.MISON_CONFIG = ' + JSON.stringify(publicConfig).replace(/</g, '\\u003c') + ';\n');
 
 
 const read = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');

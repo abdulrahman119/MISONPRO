@@ -27,10 +27,10 @@ w.fetch=async(input,init={})=>{const url=String(input),u=new URL(url);requests.p
 };
 w.eval(app);const $=s=>w.document.querySelector(s);
 await wait(()=>w.document.querySelectorAll('.property-card').length===12);
-assert.ok(w.document.querySelector('link[href="./reference-design.css"]'),'new design stylesheet is included');
+assert.ok(w.document.querySelector('link[href="./new-home.css"]'),'new design stylesheet is included');
 assert.ok(w.document.querySelector('.hero-visual[data-aria="heroIllustrative"]'),'concept image is disclosed');
 assert.ok(w.document.querySelector('#properties').compareDocumentPosition(w.document.querySelector('#categories')) & w.Node.DOCUMENT_POSITION_FOLLOWING,'listings precede discovery categories');
-for(const [language,direction,headline] of [['fr','ltr','Djibouti, simplement.'],['en','ltr','Djibouti, simply.'],['ar','rtl','جيبوتي بسهولة.']]) {
+for(const [language,direction,headline] of [['fr','ltr','une vie plus belle.'],['en','ltr','a more beautiful life.'],['ar','rtl','وحياة أجمل.']]) {
   $('#language-button').click();w.document.querySelector(`[data-language="${language}"]`).click();
   assert.equal(w.document.documentElement.dir,direction);assert.equal(w.document.querySelector('[data-t="hero2"]').textContent,headline);
 }
@@ -60,6 +60,12 @@ url=new URL(requests.filter(x=>x.includes('price_djf=gte.15000')).at(-1));assert
 const before=requests.filter(x=>x.includes('/rest/v1/properties')).length;$('#search-min').value='30000';$('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
 assert.match($('#connection-notice').textContent,/الحد الأدنى/);assert.equal(requests.filter(x=>x.includes('/rest/v1/properties')).length,before,'invalid range sends no query');
 $('#reset-search').click();await wait(()=>w.document.querySelectorAll('.property-card').length===12);assert.equal($('#search-min').value,'');assert.equal($('#search-beds').value,'');
+// Failed initial fetch exposes an accessible retry, which reissues the same query.
+failNext=true;$('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+await wait(()=>!$('#retry-load').hidden);assert.match($('#connection-notice').textContent,/تعذر تحميل/);
+$('#retry-load').click();await wait(()=>w.document.querySelectorAll('.property-card').length===12);assert.equal($('#retry-load').hidden,true);
+assert.ok($('.property-price bdi[dir=ltr]'),'prices have isolated bidirectional rendering');
+assert.ok(w.document.querySelector('.why-image[data-aria="illustrative"]'),'editorial AI image has a disclosure');
 // A change to unsent filters restarts pagination instead of mixing incompatible pages.
 $('#search-min').value='20000';$('#load-more').click();await wait(()=>requests.some(x=>x.includes('price_djf=gte.20000')));url=new URL(requests.filter(x=>x.includes('price_djf=gte.20000')).at(-1));assert.equal(url.searchParams.get('offset'),'0');
 // A slow older request must not overwrite newer search results.
