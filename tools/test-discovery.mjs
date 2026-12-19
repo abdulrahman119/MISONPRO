@@ -60,6 +60,12 @@ url=new URL(requests.filter(x=>x.includes('price_djf=gte.15000')).at(-1));assert
 const before=requests.filter(x=>x.includes('/rest/v1/properties')).length;$('#search-min').value='30000';$('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
 assert.match($('#connection-notice').textContent,/الحد الأدنى/);assert.equal(requests.filter(x=>x.includes('/rest/v1/properties')).length,before,'invalid range sends no query');
 $('#reset-search').click();await wait(()=>w.document.querySelectorAll('.property-card').length===12);assert.equal($('#search-min').value,'');assert.equal($('#search-beds').value,'');
+// Failed initial fetch exposes an accessible retry, which reissues the same query.
+failNext=true;$('#search-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+await wait(()=>!$('#retry-load').hidden);assert.match($('#connection-notice').textContent,/تعذر تحميل/);
+$('#retry-load').click();await wait(()=>w.document.querySelectorAll('.property-card').length===12);assert.equal($('#retry-load').hidden,true);
+assert.ok($('.property-price bdi[dir=ltr]'),'prices have isolated bidirectional rendering');
+assert.ok(w.document.querySelector('.why-image[data-aria="illustrative"]'),'editorial AI image has a disclosure');
 // A change to unsent filters restarts pagination instead of mixing incompatible pages.
 $('#search-min').value='20000';$('#load-more').click();await wait(()=>requests.some(x=>x.includes('price_djf=gte.20000')));url=new URL(requests.filter(x=>x.includes('price_djf=gte.20000')).at(-1));assert.equal(url.searchParams.get('offset'),'0');
 // A slow older request must not overwrite newer search results.
