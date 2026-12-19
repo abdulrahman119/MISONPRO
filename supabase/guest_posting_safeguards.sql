@@ -1,4 +1,4 @@
--- DRAFT: review and test on an isolated Supabase environment before applying.
+-- Reference copy: applied as migration 20261219144521. Do not run again on that project.
 -- This is a per-session quota, not an IP limit. CAPTCHA and provider rate limits are also required.
 -- No public access to the ledger; deleting a property must not reset the quota.
 create table mison_private.guest_property_submissions (
