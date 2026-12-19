@@ -27,10 +27,10 @@ w.fetch=async(input,init={})=>{const url=String(input),u=new URL(url);requests.p
 };
 w.eval(app);const $=s=>w.document.querySelector(s);
 await wait(()=>w.document.querySelectorAll('.property-card').length===12);
-assert.ok(w.document.querySelector('link[href="./reference-design.css"]'),'new design stylesheet is included');
+assert.ok(w.document.querySelector('link[href="./new-home.css"]'),'new design stylesheet is included');
 assert.ok(w.document.querySelector('.hero-visual[data-aria="heroIllustrative"]'),'concept image is disclosed');
 assert.ok(w.document.querySelector('#properties').compareDocumentPosition(w.document.querySelector('#categories')) & w.Node.DOCUMENT_POSITION_FOLLOWING,'listings precede discovery categories');
-for(const [language,direction,headline] of [['fr','ltr','Djibouti, simplement.'],['en','ltr','Djibouti, simply.'],['ar','rtl','جيبوتي بسهولة.']]) {
+for(const [language,direction,headline] of [['fr','ltr','une vie plus belle.'],['en','ltr','a more beautiful life.'],['ar','rtl','وحياة أجمل.']]) {
   $('#language-button').click();w.document.querySelector(`[data-language="${language}"]`).click();
   assert.equal(w.document.documentElement.dir,direction);assert.equal(w.document.querySelector('[data-t="hero2"]').textContent,headline);
 }
